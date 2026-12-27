@@ -72,7 +72,7 @@
 .account-card>p{color:var(--muted);margin:6px 0 22px}
 .account form+p{margin:22px 0 0;text-align:center}
 .account button[type=submit]{width:100%;max-width:none}
-.account button[type=button]{position:absolute;right:15px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.account .password-toggle{position:absolute;right:15px;top:50%;transform:translateY(-50%);color:var(--muted)}
 .account [role=alert]{color:#b33248;margin:10px 0}
 .account-card.signup{width:min(100%,850px)}
 .signup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}

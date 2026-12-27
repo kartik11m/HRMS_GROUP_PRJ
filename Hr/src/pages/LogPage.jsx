@@ -33,7 +33,7 @@ export default function LogPage(){
    <form onSubmit={submit}>
     <label>Email address<input required autoComplete="email" type="email" name="email" placeholder="you@company.com"/></label>
     <label>Password<div className="relative"><input required autoComplete="current-password" type={visible?'text':'password'} name="password"/>
-    <button type="button" aria-label={visible?'Hide password':'Show password'} onClick={()=>toggle(!visible)}>{visible?<EyeOff size={19}/>:<Eye size={19}/>}</button></div></label>
+    <button className="password-toggle" type="button" aria-label={visible?'Hide password':'Show password'} onClick={()=>toggle(!visible)}>{visible?<EyeOff size={19}/>:<Eye size={19}/>}</button></div></label>
     {error&&<p role="alert">{error}</p>}
     <p className="mb-4 text-right"><Link to="/account/reset">Forgot password?</Link></p>
     <button disabled={pending} type="submit">{pending?'Signing in…':'Sign in'}</button>
