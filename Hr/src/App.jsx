@@ -1,54 +1,51 @@
 import './App.css'
+const Account=lazy(()=>import('./pages/Account'))
+const Access=lazy(()=>import('./pages/Access'))
 
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route } from 'react-router-dom'
 import ProtectedRoute from './components/auth/ProtectedRoute'
-import Recognition from './pages/Recognition'
+const Recognition=lazy(()=>import('./pages/Recognition'))
 import Layout from './components/layout/Layout'
-import EmployeesPage from './pages/EmployeesPage'
-import ArchivedUsers from './pages/ArchivedUsers'
-import Chat from './pages/Chat'
+const EmployeesPage=lazy(()=>import('./pages/EmployeesPage'))
+const ArchivedUsers=lazy(()=>import('./pages/ArchivedUsers'))
+const Chat=lazy(()=>import('./pages/Chat'))
 import Home from './pages/Home'
-import SignUp from './pages/SignUp'
-import Dashboard1 from './pages/Dashboard1'
-import ProfessionalEventsPage from './pages/ProfessionalEventsPage'
-import Feed from './pages/Feed'
-import Profile from './pages/profile/Profile'
+const SignUp=lazy(()=>import('./pages/SignUp'))
+const Dashboard1=lazy(()=>import('./pages/Dashboard1'))
+const ProfessionalEventsPage=lazy(()=>import('./pages/ProfessionalEventsPage'))
+const Feed=lazy(()=>import('./pages/Feed'))
+const Profile=lazy(()=>import('./pages/profile/Profile'))
 import ProfileView from './components/Profile/ProfileView'
-import Promotion from './pages/Promotion'
-import Redemption from './pages/Redemption'
-import AppreciationPage from './pages/Appreciation'
-import CreateAppreciation from './pages/CreateAppreciation'
+const Promotion=lazy(()=>import('./pages/Promotion'))
+const AppreciationPage=lazy(()=>import('./pages/Appreciation'))
+const CreateAppreciation=lazy(()=>import('./pages/CreateAppreciation'))
 import LogPage from './pages/LogPage'
-import Settings from './pages/Settings'
-import ProfileFeed from './pages/profile/ProfileFeed'
-import ProfileUploads from './pages/profile/ProfileUploads'
-import ProfileLanguages from './pages/profile/ProfileLanguages'
-import ProfileLocation from './pages/profile/ProfileLocation'
-import ProfileFiles from './pages/profile/ProfileFiles'
-import ProfileDisplay from './pages/profile/ProfileDisplay'
-import ProfileDeleted from './pages/profile/ProfileDeleted'
-import ProfileClearHistory from './pages/profile/ProfileClearHistory'
-import ProfileExit from './pages/profile/ProfileExit'
-import ProfileReferrals from './pages/profile/ProfileReferrals'
-import CookiesPolicy from './pages/CookiesPolicy'
-import PrivacyPolicy from './pages/PrivacyPolicy'
-import Terms from './pages/Terms'
-import Contact from './pages/settings/Contact'
-import Feedback from './pages/settings/Feedback'
-import RateApp from './pages/RateApp'
-import RecruitmentLayout from "./pages/recruitment/RecruitmentLayout";
-import TasksAdmin from './pages/admin/Tasks'
-import ProfileTasks from './pages/profile/ProfileTasks'
-import Applications from "./pages/recruitment/Applications";
-import Interviews from "./pages/recruitment/Interviews";
-import Offers from "./pages/recruitment/Offers";
-import RedemptionPage from './pages/Redeem'
+const Settings=lazy(()=>import('./pages/Settings'))
+const ProfileFeed=lazy(()=>import('./pages/profile/ProfileFeed'))
+const ProfileUploads=lazy(()=>import('./pages/profile/ProfileUploads'))
+const ProfileLanguages=lazy(()=>import('./pages/profile/ProfileLanguages'))
+const ProfileLocation=lazy(()=>import('./pages/profile/ProfileLocation'))
+const ProfileFiles=lazy(()=>import('./pages/profile/ProfileFiles'))
+const ProfileDisplay=lazy(()=>import('./pages/profile/ProfileDisplay'))
+const ProfileDeleted=lazy(()=>import('./pages/profile/ProfileDeleted'))
+const ProfileClearHistory=lazy(()=>import('./pages/profile/ProfileClearHistory'))
+const ProfileExit=lazy(()=>import('./pages/profile/ProfileExit'))
+const ProfileReferrals=lazy(()=>import('./pages/profile/ProfileReferrals'))
+const CookiesPolicy=lazy(()=>import('./pages/CookiesPolicy'))
+const PrivacyPolicy=lazy(()=>import('./pages/PrivacyPolicy'))
+const Terms=lazy(()=>import('./pages/Terms'))
+const Contact=lazy(()=>import('./pages/settings/Contact'))
+const Feedback=lazy(()=>import('./pages/settings/Feedback'))
+const RateApp=lazy(()=>import('./pages/RateApp'))
+const RecruitmentLayout=lazy(()=>import('./pages/recruitment/RecruitmentLayout'))
+const TasksAdmin=lazy(()=>import('./pages/admin/Tasks'))
+const ProfileTasks=lazy(()=>import('./pages/profile/ProfileTasks'))
+const RedemptionPage=lazy(()=>import('./pages/Redeem'))
 
 
 
 
-import { useEffect } from 'react';
-import { initPresence } from './utils/presence';
+import { useEffect,lazy,Suspense } from 'react';
 
 function App() {
   useEffect(() => {
@@ -63,8 +60,10 @@ function App() {
   return (
     <>
       <div>
-        <Routes>
-          <Route path='/' element={<Navigate to="/login" replace />} />
+        <Suspense fallback={<div className="day-loading" role="status">Loading Dayflow…</div>}><Routes>
+          <Route path="/account/:purpose" element={<Account/>}/>
+          <Route path="/access" element={<ProtectedRoute><Layout><Access/></Layout></ProtectedRoute>}/>
+          <Route path='/' element={<Home />} />
           <Route path="/home" element={<Home />} />
           <Route path="/login" element={<LogPage />} />
           <Route path="/Signup" element={<SignUp />} />
@@ -103,10 +102,13 @@ function App() {
           <Route path="/profile/tasks" element={<ProtectedRoute><Layout><ProfileTasks /></Layout></ProtectedRoute>} />
           <Route path="/appreciation/new" element={<ProtectedRoute><Layout><CreateAppreciation /></Layout></ProtectedRoute>} />
           <Route path="/appreciation/:id" element={<ProtectedRoute><Layout><AppreciationPage /></Layout></ProtectedRoute>} />
-        </Routes>
+        <Route path="*" element={<div className="day-loading"><a href="/">Page not found. Return to Dayflow</a></div>}/>
+        </Routes></Suspense>
       </div>
     </>
   )
 }
 
 export default App
+
+

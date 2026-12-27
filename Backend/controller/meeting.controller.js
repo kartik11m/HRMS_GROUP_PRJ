@@ -19,7 +19,7 @@ export const createMeetingController = async (req, res) => {
       meeting_date,
       start_time,
       end_time,
-      created_by: req.userId
+      created_by: req.user.id
     });
 
     res.status(201).json({

@@ -15,6 +15,7 @@ export const createJobsTable = async () => {
   `;
   try {
     await pool.query(query);
+    await pool.query("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS description TEXT");
     await pool.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS views INTEGER DEFAULT 0`);
     console.log("✅ Jobs table created successfully");
   } catch (error) {
@@ -36,6 +37,7 @@ export const getJobs = ({ search, location, experience, limit = 50, offset = 0, 
   const conditions = [];
   const params = [];
 
+  if (![ "title","location","experience","salary","created_at","id" ].includes(order)) order="created_at";
   if (search) {
     params.push(`%${search}%`);
     conditions.push(`(title ILIKE $${params.length} OR description ILIKE $${params.length})`);

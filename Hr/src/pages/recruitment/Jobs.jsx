@@ -57,7 +57,8 @@ export default function Jobs() {
 
   const submitJob = async (e) => {
     e.preventDefault();
-    await axios.post(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/jobs`, form);
+    try { await axios.post(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/jobs`, form, {headers:{Authorization:"Bearer "+localStorage.getItem("token")}});
+    } catch { alert("Unable to post the job. Check your access and try again.");return }
     setForm({ title: "", location: "", experience: "", salary: "" });
     fetchJobs();
   };
@@ -98,7 +99,7 @@ export default function Jobs() {
 
     try {
       await axios.post(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/jobs/${selectedJob.id}/apply`, fd, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { Authorization:'Bearer '+localStorage.getItem('token') }
       });
       closeApply();
       alert('Application submitted');
@@ -118,7 +119,7 @@ export default function Jobs() {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/jobs/${id}`);
+      await axios.delete(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/jobs/${id}`, {headers:{Authorization:"Bearer "+localStorage.getItem("token")}});
       fetchJobs();
     } catch (err) {
       alert("Failed to delete job");
@@ -128,10 +129,10 @@ export default function Jobs() {
   if (!jobs) return null;
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8 animate-fadeIn">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">Recruitment</h1>
-        <div className="ml-4">
+    <div className="max-w-7xl mx-auto space-y-8 animate-fadeIn">
+      <div className="flex flex-wrap gap-3 justify-between items-center">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">Job openings</h1>
+        <div className="min-w-0">
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -223,7 +224,7 @@ export default function Jobs() {
           <Card className="dark:bg-slate-900">
             <EmptyState
               title="No active job listings"
-              description="Get started by creating a new job position above."
+              description={isAdmin?"Post a job above to start accepting applications.":"Check back for new openings."}
             />
           </Card>
         ) : (

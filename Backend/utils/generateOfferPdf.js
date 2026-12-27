@@ -11,7 +11,7 @@ export const generateOfferPDF = async ({
 }) => {
   return new Promise((resolve, reject) => {
     try {
-      const offersDir = path.join(process.cwd(), "offers");
+      const offersDir = process.env.OFFER_DIR || path.join(process.cwd(), "offers");
       if (!fs.existsSync(offersDir)) {
         fs.mkdirSync(offersDir);
       }

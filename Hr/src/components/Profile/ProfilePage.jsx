@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from 'react-router-dom';
-import people from "../../assets/people.png";
 import { Heart, LogOut, Settings, UserPlus, User, } from "lucide-react";
 
 const ProfilePage = ({ onEditProfile, userOverride, tasksOverride }) => {
@@ -105,13 +104,13 @@ const ProfilePage = ({ onEditProfile, userOverride, tasksOverride }) => {
     ...user,
     // Use profile_picture if available, fallback to legacy avatar or null
     avatar: user.profile_picture || user.avatar || null,
-    bio: user.bio || "Passionate HR specialist focused on people and culture.",
+    bio: user.bio || "",
   } : {
     fullname: "Maria Aryan",
     email: "hrmariaaryan@example.com",
     designation: "HR",
     avatar: null,
-    bio: "Passionate HR specialist focused on people and culture.",
+    bio: "",
   };
 
   const navigate = useNavigate();
@@ -128,7 +127,7 @@ const ProfilePage = ({ onEditProfile, userOverride, tasksOverride }) => {
               <h1 className="text-xl font-bold text-gray-900 tracking-tight">My Profile</h1>
               <p className="text-gray-600 leading-tigh">Manage your personal information & settings</p>
             </div> */}
-          <h2 className="text-2xl font-semibold mb-4">👋 Greetings, {userData.fullname}</h2>
+          <h2 className="text-2xl font-semibold mb-4">Profile</h2>
           {/* <button className="inline-flex items-center gap-1 bg-[#ff5b5b] text-black text-sm font-semibold px-5 py-0.5 mr-0.5 rounded-full leading-none hover:bg-[#ff4a4a] active:scale-95 transition cursor-pointer"
             onClick={async () => {
               const { logout } = await import("../../services/auth.service.js");
@@ -148,7 +147,7 @@ const ProfilePage = ({ onEditProfile, userOverride, tasksOverride }) => {
           <div className="flex-1 space-y-8">
 
             {/* PROFILE CARD */}
-            <section className="bg-white bg-linear-to-b from-[#DCEFFD] to-[#B6D9F3]
+            <section className="bg-white bg-linear-to-b from-[#f4f1ff] to-[#e6ddff]
     dark:bg-none dark:bg-slate-900 p-6 rounded-xl shadow-xl border border-[#ddeeff] dark:border-slate-800">
               <div className="flex flex-col lg:flex-row gap-6 items-start">
                 {/* Avatar, info */}
@@ -222,7 +221,7 @@ const ProfilePage = ({ onEditProfile, userOverride, tasksOverride }) => {
                 </div>
 
                 {/* SMALL CARD */}
-                <div className="bg-linear-to-b border border-[#07213c] from-[#DCEFFD] to-[#B6D9F3]
+                <div className="bg-linear-to-b border border-[#07213c] from-[#f4f1ff] to-[#e6ddff]
     dark:bg-none
     dark:bg-slate-900
     dark:text-white
@@ -231,23 +230,15 @@ const ProfilePage = ({ onEditProfile, userOverride, tasksOverride }) => {
     rounded-lg
     w-full
     lg:w-45">
-                  <p className="text-xs font-medium">Start where you left –</p>
-                  <p className="text-xs font-medium">complete your pending tasks</p>
-                  <div className="flex items-center gap-2 mt-6">
-                    <img src={people} alt="" className="w-10 h-4" />
-                    <p className="text-xs">+7 members involved</p>
-                  </div>
-                  {/* mt-4 px-4 py-2 rounded-md w-full bg-[#2C50AB] hover:bg-[#3b62c7] text-white text-sm font-medium transition-colors   */}
-                  <button className="mt-4 px-4 py-2 rounded-md w-full
-                      bg-[#2C50AB] hover:bg-[#3b62c7]
-                      text-white text-sm font-medium transition-colors cursor-pointer">Jump to the task</button>
+                  <p className="text-sm font-medium">Assigned tasks</p>
+                  <button onClick={()=>navigate(authUser?.role==='Admin'?'/admin/tasks':'/profile/tasks')} className="mt-4 px-4 py-2 rounded-lg w-full bg-blue-600 text-white">View tasks</button>
                 </div>
               </div>
             </section>
 
             {/* WORK OVERFLOW */}
             <div>
-              <h3 className="text-lg font-semibold mb-3">Work Overflow</h3>
+              <h3 className="text-lg font-semibold mb-3">Task progress</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 ">
                 {[
                   { label: "Active goals", value: stats.activeGoals || 0 },

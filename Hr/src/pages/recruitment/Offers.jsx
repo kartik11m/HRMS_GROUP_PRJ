@@ -15,11 +15,11 @@ export default function Offers() {
 
   const fetchData = async () => {
     try {
-      const appRes = await axios.get(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/applications`);
+      const appRes = await axios.get(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/applications`,{headers:{Authorization:"Bearer "+token}});
       // Only show candidates who are SELECTED
       setCandidates(appRes.data.filter(a => a.status === "SELECTED"));
 
-      const offerRes = await axios.get(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/offers`);
+      const offerRes = await axios.get(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/offers`,{headers:{Authorization:"Bearer "+token}});
       setOffers(offerRes.data);
     } catch (e) { console.log("API Error") }
   };
@@ -28,6 +28,22 @@ export default function Offers() {
     fetchData();
   }, []);
 
+  async function download(id){
+    try{
+      const response=await axios.get((import.meta.env.VITE_API_BASE||'http://localhost:3000')+'/api/offers/'+id+'/download',{responseType:'blob',headers:{Authorization:'Bearer '+token}})
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(response.data)
+      a.download='Offer-'+id+'.pdf'
+      a.click()
+      setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+    }catch{alert('Offer PDF unavailable.')}
+  }
+  async function changeStatus(id,status){
+   try{
+    await axios.patch((import.meta.env.VITE_API_BASE||'http://localhost:3000')+'/api/offers/'+id+'/status',{status},{headers:{Authorization:'Bearer '+token}})
+    fetchData()
+   }catch{alert('Could not save offer status.')}
+  }
   const createOffer = async (e) => {
     e.preventDefault();
 
@@ -36,17 +52,18 @@ export default function Offers() {
       return;
     }
 
-    await axios.post(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/offers`, {
+    try{await axios.post(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/offers`, {
       ...form,
       status: "Pending"
     }, { headers: { Authorization: token ? `Bearer ${token}` : '' } });
+    }catch{alert('Could not create the offer.');return}
     setForm({ application_id: "", position: "", ctc: "", joining_date: "" });
     fetchData();
   };
 
   return (
     <div>
-      <div className="px-8 mt-10 pb-8">
+      <div className="pb-8">
         <h1 className="text-2xl font-bold mb-6 text-[#020839] dark:text-slate-100">Offer Management</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -84,7 +101,7 @@ export default function Offers() {
                     <input type="date" className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-slate-600 dark:text-slate-100 focus:ring-2 focus:ring-[#020839] focus:border-transparent dark:focus:ring-slate-600 outline-none transition-all"
                       value={form.joining_date} onChange={e => setForm({ ...form, joining_date: e.target.value })} required />
                   </div>
-                  <button className="w-full bg-green-600 hover:bg-green-700 text-white py-2 rounded shadow-sm transition">Generate & Send Offer</button>
+                  <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded shadow-sm transition">Generate offer PDF</button>
                 </form>
               ) : (
                 <div className="text-gray-600 dark:text-slate-100">Only Admins can create offers. You can view offers below.</div>
@@ -94,11 +111,11 @@ export default function Offers() {
 
           {/* Offer List */}
           <div className="lg:col-span-2">
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 dark:border-none overflow-hidden">
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 dark:border-none overflow-x-auto">
               <table className="w-full dark:bg-slate-900">
                 <thead className="bg-gray-50 dark:bg-slate-900 border-b dark:border-slate-600">
                   <tr>
-                    <th className="p-3 text-left dark:text-slate-100">Candidate ID</th>
+                    <th className="p-3 text-left dark:text-slate-100">Candidate</th>
                     <th className="p-3 text-left dark:text-slate-100">Position</th>
                     <th className="p-3 text-left dark:text-slate-100">CTC</th>
                     <th className="p-3 text-left dark:text-slate-100">Joining</th>
@@ -108,11 +125,16 @@ export default function Offers() {
                 <tbody>
                   {offers.map((offer, i) => (
                     <tr key={i} className="border-b">
-                      <td className="p-3 font-medium">#{offer.application_id}</td>
+                      <td className="p-3 font-medium">{offer.candidate_name}</td>
                       <td className="p-3">{offer.position}</td>
                       <td className="p-3">{offer.ctc}</td>
-                      <td className="p-3">{offer.joining_date}</td>
-                      <td className="p-3"><span className="text-yellow-600 bg-yellow-100 px-2 py-1 rounded text-xs font-bold dark:text-slate-100">Pending</span></td>
+                      <td className="p-3">{new Date(offer.joining_date).toLocaleDateString()}</td>
+                      <td className="p-3">{user?.role==='Admin'?<>
+                       <select aria-label="Offer status" value={offer.status} onChange={e=>changeStatus(offer.id,e.target.value)}>
+                        {['PENDING','ACCEPTED','REJECTED'].map(s=><option key={s}>{s}</option>)}
+                       </select>
+                       <button className="block mt-2 text-violet-600" onClick={()=>download(offer.id)}>Download PDF</button>
+                      </>:offer.status}</td>
                     </tr>
                   ))}
                   {offers.length === 0 && (

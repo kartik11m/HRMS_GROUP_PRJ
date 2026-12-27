@@ -32,7 +32,7 @@ export const createAppreciation = async (data) => {
 export const getAllAppreciations = async (source) => {
     try {
         const url = source ? `${API_URL}?source=${source}` : API_URL;
-        const response = await axios.get(url);
+        const response = await axios.get(url,createAuthConfig());
         return response.data;
     } catch (error) {
         throw error.response?.data || error.message;
@@ -42,7 +42,7 @@ export const getAllAppreciations = async (source) => {
 // Get single appreciation by ID
 export const getAppreciationById = async (id) => {
     try {
-        const response = await axios.get(`${API_URL}/${id}`);
+        const response = await axios.get(`${API_URL}/${id}`,createAuthConfig());
         return response.data;
     } catch (error) {
         throw error.response?.data || error.message;
@@ -86,7 +86,7 @@ export const addComment = async (id, comment) => {
 // Get comments for appreciation
 export const getComments = async (id) => {
     try {
-        const response = await axios.get(`${API_URL}/${id}/comments`);
+        const response = await axios.get(`${API_URL}/${id}/comments`,createAuthConfig());
         return response.data;
     } catch (error) {
         throw error.response?.data || error.message;
@@ -115,3 +115,4 @@ export const getAllUsers = async () => {
         throw error.response?.data || error.message;
     }
 };
+

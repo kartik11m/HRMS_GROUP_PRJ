@@ -10,13 +10,15 @@ import pool from "../db/db.js";
  */
 export const signup = async (req, res) => {
     try {
-        console.log("DATABASE_URL =", process.env.DATABASE_URL);
         const { fullname, email, password, designation, job_title, department, phone, date_of_joining, employee_id, profile_picture, status, role, gender } = req.body;
 
         if (!fullname || !email || !password) {
             return res.status(400).json({ message: "All fields are required" });
         }
 
+        if(typeof email!=='string'||!/^\S+@\S+\.\S+$/.test(email)||typeof password!=='string'||password.length<8||Buffer.byteLength(password)>72)
+            return res.status(400).json({message:'Enter a valid email and a password of 8–72 bytes.'})
+        if(process.env.NODE_ENV==='production'&&process.env.ALLOW_SIGNUP!=='true')return res.status(403).json({message:'Ask an administrator to create your account.'})
         const newUser = await createUserService(
             fullname,
             email,
@@ -28,8 +30,8 @@ export const signup = async (req, res) => {
             date_of_joining,
             employee_id,
             profile_picture,
-            status,
-            role || 'Employee',
+            'ACTIVE',
+            'Employee',
             gender || 'Not Specified'
         );
 
@@ -38,8 +40,8 @@ export const signup = async (req, res) => {
 
         const token = jwt.sign(
             { id: newUser.id, role: newUser.role },
-            process.env.JWT_SECRET || "secret",
-            { expiresIn: "24h" }
+            process.env.JWT_SECRET,
+            { expiresIn: "12h", audience:process.env.ORG_ID||'local', jwtid: crypto.randomUUID() }
         );
 
         res.status(201).json({
@@ -80,13 +82,14 @@ export const login = async (req, res) => {
         const user = await findUserByEmail(email);
         if (!user) return res.status(400).json({ message: "Invalid credentials" });
 
+        if(['INACTIVE','RESIGNED'].includes(user.status?.toUpperCase()))return res.status(403).json({message:'Contact your administrator to restore access.'})
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
 
         const token = jwt.sign(
-            { id: user.id, role: user.role },
-            process.env.JWT_SECRET || "secret",
-            { expiresIn: "24h" }
+            { id: user.id, role: user.role, version:user.session_version },
+            process.env.JWT_SECRET,
+            { expiresIn: "12h", audience:process.env.ORG_ID||'local', jwtid: crypto.randomUUID() }
         );
 
         res.status(200).json({
@@ -235,7 +238,7 @@ export const getUserById = async (req, res) => {
             return res.status(404).json({ message: "User not found" });
         }
         // remove sensitive fields
-        const { password, ...rest } = user;
+        const { password,session_version,dashboard, ...rest } = user;
         res.status(200).json({ user: rest });
     } catch (error) {
         console.error("❌ Get User By ID Error:", error.message);
@@ -258,6 +261,9 @@ export const updateUser = async (req, res) => {
         }
 
         const updates = req.body || {};
+        if(!isAdmin&&updates.status&&String(updates.status).toUpperCase()!=='RESIGNED')delete updates.status
+        if(updates.password)return res.status(400).json({message:'Use password recovery to change your password.'})
+        if(updates.email&&updates.email!==(await findUserById(id)).email)return res.status(403).json({message:'Email changes require re-verification. Use the existing email.'})
 
         if (req.file) {
             const protocol = req.protocol;
@@ -290,6 +296,7 @@ export const updateUser = async (req, res) => {
         }
 
         const updatedUser = await updateUserService(id, updates);
+        
         // If status was updated, broadcast to connected clients
         if (updates.status && global && global.io) {
             try {

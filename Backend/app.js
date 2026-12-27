@@ -1,3 +1,5 @@
+import {validate,observe,mailer} from './operations.js'
+import {bindOrganization} from './db/db.js'
 import express from "express";
 import cors from "cors";
 import lmsRoutes from "./routes/lms.routes.js";
@@ -11,21 +13,42 @@ import offerRoutes from "./routes/offer.routes.js";
 import { initDb } from "./db/initDb.js";
 import meetingRoutes from "./routes/meeting.routes.js";
 import eventRoutes from "./routes/event.routes.js";
-const app = express();
-
+import workspace from './routes/workspace.js'
+import account,{limit} from './routes/account.js'
+import pool from './db/db.js'
+import {authenticate,authorizeRoles} from './middleware/auth.middleware.js'
+import {randomBytes} from 'node:crypto'
+if(process.env.RENDER_EXTERNAL_URL)process.env.FRONTEND_ORIGIN=process.env.RENDER_EXTERNAL_URL
+validate(process.env)
+await bindOrganization()
+const app = express()
+observe(app)
+app.get('/api/organization',(req,res)=>res.json({name:process.env.ORG_NAME||process.env.ORG_ID||'Dayflow',signup:process.env.NODE_ENV!=='production'}))
+app.disable('x-powered-by')
+if(!process.env.JWT_SECRET){
+  if(process.env.NODE_ENV==='production')throw Error('JWT_SECRET required')
+  process.env.JWT_SECRET=randomBytes(32).toString('hex')
+}
+app.use((req,res,next)=>{
+  res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store'})
+  next()
+})
+app.get('/health/ready',async(req,res)=>{
+  try{await pool.query('SELECT session_version FROM users LIMIT 0');res.json({ready:true})}
+  catch{res.status(503).json({ready:false})}
+})
 // CORS + Private Network Access (PNA) handling
 // Allow requests from the frontend origin (deploy + local dev) and handle preflight PNA checks.
 const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'http://localhost:5173';
-const allowedOrigins = [FRONTEND_ORIGIN, 'http://localhost:5173'].filter(Boolean);
+const allowedOrigins = [FRONTEND_ORIGIN, process.env.NODE_ENV!=='production' && 'http://localhost:5173'].filter(Boolean);
 app.use((req, res, next) => {
   const origin = req.get('origin');
   if (allowedOrigins.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
-    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Access-Control-Request-Private-Network, X-Requested-With');
   }
-
   // Handle PNA preflight
   if (req.method === 'OPTIONS') {
     if (req.headers['access-control-request-private-network'] === 'true') {
@@ -33,22 +56,31 @@ app.use((req, res, next) => {
     }
     return res.sendStatus(204);
   }
-
   next();
 });
-
+import planner from './routes/planner.js';
+app.use('/api/planner', express.json({limit:'2mb'}), planner);
 app.use(express.json());
+app.use(['/api/users/login','/api/users/signup','/api/users/upload-profile'],limit)
+app.use('/api/account',account)
+app.use('/api/workspace',workspace)
+app.use('/api', (req,res,next)=>{
+  if(!['GET','OPTIONS'].includes(req.method))res.once('finish',()=>{
+    if(req.user && res.statusCode<300 && !req.path.endsWith('/heartbeat'))
+      pool.query('INSERT INTO audit_events(actor,action) VALUES($1,$2)',[req.user.id,req.method+' '+req.originalUrl.split('?')[0].slice(0,120)]).catch(()=>console.error('Audit write failed'))
+  })
+  next()
+})
 app.use(express.urlencoded({ extended: true }));
-initDb();
-
+import {createUserTable} from './models/user.model.js'
+if(process.env.AUTO_MIGRATE!=='false'){
+await createUserTable()
+await initDb();
+}
 app.use("/api/lms", lmsRoutes);
 app.use("/api/users", userRoutes);
-// allow updating location via users route (updateUser supports it now)
-import usersRoutes from './routes/users.routes.js';
-app.use('/api/users', usersRoutes);
-app.use("/api/appreciations", appreciationRoutes);
+app.use("/api/appreciations", authenticate, appreciationRoutes);
 app.use("/api/employee-of-month", employeeOfMonthRoutes);
-
 
 app.use("/api/jobs", jobRoutes);
 app.use("/api", applicationRoutes);
@@ -56,107 +88,86 @@ app.use("/api/interviews", interviewRoutes);
 app.use("/api/offers", offerRoutes);
 app.use("/api/meetings", meetingRoutes);
 app.use("/api/events", eventRoutes);
-
 // activities
 import activitiesRoutes from './routes/activities.routes.js';
-app.use('/api/activities', activitiesRoutes);
-
+app.use('/api/activities',authenticate, activitiesRoutes);
 // Serve static files
+app.use('/assets/uploads',async(req,res,next)=>{
+  if(!/^\/[a-zA-Z0-9_.-]+\.(png|jpeg|jpg|gif)$/i.test(req.path))return res.sendStatus(404)
+  try{
+    const found=await pool.query("SELECT 1 FROM users WHERE right(profile_picture,length($1::text))=$1 LIMIT 1",['/assets/uploads'+req.path])
+    if(!found.rowCount)return res.sendStatus(404)
+    next()
+  }catch{res.sendStatus(503)}
+})
 app.use('/assets', express.static('assets'));
-
 // uploads routes (file management)
 import uploadsRoutes from './routes/uploads.routes.js';
 app.use('/api/uploads', uploadsRoutes);
-
 // Redemption routes
 import redeemRoutes from './routes/redeem.routes.js';
 app.use('/api/redeem', redeemRoutes);
-
 // Promotions routes
 import promotionRoutes from './routes/promotion.routes.js';
 app.use('/api/promotions', promotionRoutes);
-
 // Dashboard routes
 import dashboardRoutes from './routes/dashboard.routes.js';
-app.use('/api/dashboard', dashboardRoutes);
-
+app.use('/api/dashboard', authenticate,authorizeRoles('Admin'),dashboardRoutes);
+if(process.env.SERVE_WEB==='true'){
+ const path=await import('node:path')
+ const web=path.resolve('../Hr/dist')
+ app.use(express.static(web))
+ app.get(/^\/(?!api(?:\/|$)|assets\/|health\/|metrics|socket\.io).*/, (req,res)=>res.sendFile(path.join(web,'index.html')))
+}
 app.get("/", (req, res) => {
     res.send("Hello World");
 });
-
 // admin routes (grant points)
 import adminRoutes from './routes/admin.routes.js';
 app.use('/api/admin', adminRoutes);
-
 // Lightweight contact endpoint — replace with real mailer/service as needed
-import nodemailer from 'nodemailer';
 
-app.post('/api/contact', async (req, res) => {
+app.post('/api/contact', limit, async (req, res) => {
     try {
         const { name, email, message } = req.body;
         if (!name || !email || !message) {
             return res.status(400).json({ error: 'Missing fields' });
         }
-        console.log('Contact submission:', { name, email, message });
-
         // If SMTP configured, send mail
-        if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
-            const transporter = nodemailer.createTransport({
-                host: process.env.SMTP_HOST,
-                port: parseInt(process.env.SMTP_PORT || '587', 10),
-                secure: process.env.SMTP_SECURE === 'true',
-                auth: {
-                    user: process.env.SMTP_USER,
-                    pass: process.env.SMTP_PASS,
-                }
-            });
-
+        if(!process.env.SMTP_HOST)return res.status(503).json({message:'Mail delivery unavailable'})
+        {
+            const transporter=mailer();
             const to = process.env.CONTACT_TO || process.env.SMTP_USER;
-
             await transporter.sendMail({
-                from: email,
+                from: process.env.SMTP_FROM, replyTo:email,
                 to,
                 subject: `Contact form: ${name}`,
                 text: message,
-                html: `<p><strong>From:</strong> ${name} &lt;${email}&gt;</p><p>${message}</p>`
             });
         }
-
         return res.status(201).json({ success: true, message: 'Received' });
     } catch (err) {
         console.error('Contact error', err);
         return res.status(500).json({ error: 'Server error' });
     }
 });
-
 // Lightweight feedback endpoint
-app.post('/api/feedback', async (req, res) => {
+app.post('/api/feedback', limit, async (req, res) => {
     try {
         const { rating, comment } = req.body;
         if (!rating) return res.status(400).json({ error: 'Rating required' });
-        console.log('Feedback submission:', { rating, comment });
-
         // If SMTP configured, send a notification email
-        if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
-            const transporter = nodemailer.createTransport({
-                host: process.env.SMTP_HOST,
-                port: parseInt(process.env.SMTP_PORT || '587', 10),
-                secure: process.env.SMTP_SECURE === 'true',
-                auth: {
-                    user: process.env.SMTP_USER,
-                    pass: process.env.SMTP_PASS,
-                }
-            });
+        if(!process.env.SMTP_HOST)return res.status(503).json({message:'Mail delivery unavailable'})
+        {
+            const transporter=mailer();
             const to = process.env.FEEDBACK_TO || process.env.SMTP_USER;
             await transporter.sendMail({
-                from: process.env.SMTP_USER,
+                from: process.env.SMTP_FROM,
                 to,
                 subject: `New feedback: ${rating} stars`,
                 text: `${comment || ''}`,
-                html: `<p><strong>Rating:</strong> ${rating}</p><p>${comment || ''}</p>`
             });
         }
-
         // TODO: persist or forward to service
         return res.status(201).json({ success: true });
     } catch (err) {
@@ -164,5 +175,12 @@ app.post('/api/feedback', async (req, res) => {
         return res.status(500).json({ error: 'Server error' });
     }
 });
-
+app.use((err,req,res,next)=>{
+ if(res.headersSent)return next(err)
+ const status=err.code==='LIMIT_FILE_SIZE'?413:err.status||500
+ res.status(status).json({message:status===413?'File or request too large.':'Could not process request.'})
+})
 export default app;
+
+
+

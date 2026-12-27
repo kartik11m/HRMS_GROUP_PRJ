@@ -1,0 +1,33 @@
+import nodemailer from 'nodemailer'
+export function mailer(){
+ const {SMTP_HOST,SMTP_USER,SMTP_PASS,SMTP_PORT='587'}=process.env
+ if(!SMTP_HOST||!SMTP_USER||!SMTP_PASS)throw Error('SMTP unavailable')
+ return nodemailer.createTransport({host:SMTP_HOST,port:Number(SMTP_PORT),secure:SMTP_PORT==='465',requireTLS:true,auth:{user:SMTP_USER,pass:SMTP_PASS},connectionTimeout:8000,socketTimeout:15000})
+}
+export function validate(env){
+ if(env.NODE_ENV!=='production')return
+ for(const name of ['ORG_ID','DATABASE_URL','JWT_SECRET','FRONTEND_ORIGIN','METRICS_TOKEN'])
+   if(!env[name])throw Error('Missing '+name)
+ if(env.MAIL_DISABLED!=='true'&&(!env.SMTP_HOST||!env.SMTP_USER||!env.SMTP_FROM||!env.SMTP_PASS))throw Error('Missing mail configuration')
+ if(!/^[a-z0-9-]{2,48}$/.test(env.ORG_ID)||env.JWT_SECRET.length<32||env.METRICS_TOKEN.length<32||env.LOCAL_MAIL==='1'||env.ALLOW_SIGNUP==='true'||!/^https:\/\//.test(env.FRONTEND_ORIGIN)||new URL(env.FRONTEND_ORIGIN).origin!==env.FRONTEND_ORIGIN)throw Error('Invalid production configuration')
+}
+export function observe(app){
+ let requests=0,errors=0,seconds=0
+ app.get('/health/live',(req,res)=>res.json({alive:true}))
+ app.get('/metrics',(req,res)=>{
+  if(!process.env.METRICS_TOKEN||req.get('authorization')!=='Bearer '+process.env.METRICS_TOKEN)return res.sendStatus(403)
+  res.type('text/plain').send(`dayflow_requests_total ${requests}\ndayflow_server_errors_total ${errors}\ndayflow_request_seconds_total ${seconds}\ndayflow_uptime_seconds ${process.uptime()}\n`)
+ })
+ app.use((req,res,next)=>{
+  const start=performance.now()
+  res.once('finish',()=>{
+   requests++
+   const elapsed=performance.now()-start
+   seconds+=elapsed/1000
+   if(res.statusCode>=500)errors++
+   if(res.statusCode>=500||elapsed>2000)console.warn(JSON.stringify({org:process.env.ORG_ID,status:res.statusCode,method:req.method,route:req.route?.path,ms:Math.round(elapsed)}))
+  })
+  next()
+ })
+}
+

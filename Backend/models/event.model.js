@@ -3,19 +3,6 @@ import pool from "../db/db.js";
 // Create events table
 export const createEventTable = async () => {
     try {
-        // Check for corrupted table state ( leftover from previous versions )
-        const checkTable = await pool.query(`
-            SELECT column_name 
-            FROM information_schema.columns 
-            WHERE table_name = 'events' AND column_name = 'start_date'
-        `);
-
-        if (checkTable.rows.length > 0) {
-            console.log("⚠️ Corrupted events table detected (start_date column found). Recreating for clean state...");
-            await pool.query(`DROP TABLE IF EXISTS event_attendees CASCADE`);
-            await pool.query(`DROP TABLE IF EXISTS events CASCADE`);
-        }
-
         await pool.query(`
       CREATE TABLE IF NOT EXISTS events (
         id SERIAL PRIMARY KEY,

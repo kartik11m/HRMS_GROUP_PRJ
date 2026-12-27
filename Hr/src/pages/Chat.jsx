@@ -1,14 +1,25 @@
 import React, { useState, useEffect } from 'react'
+import { Link } from "react-router-dom"
 import io from "socket.io-client";
 import axios from "axios";
-import { Search, MoreVertical, Send, Phone, Video, Info, ArrowLeft, Clock, Check, CheckCheck, Trash2, Edit2, MoreHorizontal } from "lucide-react";
+import { Search, Send, Info, ArrowLeft, Clock, Check, CheckCheck, Trash2, Edit2, MoreHorizontal } from "lucide-react";
 import toast, { Toaster } from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:3000';
-const socket = io.connect(API_BASE);
+const socket = io(API_BASE,{autoConnect:false,auth:cb=>cb({token:localStorage.getItem("token")})});
 
 const Chat = () => {
+  useEffect(()=>{
+    socket.connect()
+    const failed=(data)=>{
+      if(data?.id)setConversation(rows=>rows.filter(row=>row.id!==data.id))
+      toast.error('Chat connection failed. Please try again.')
+    }
+    socket.on('send_failed',failed)
+    socket.on('connect_error',failed)
+    return ()=>{socket.off('send_failed',failed);socket.off('connect_error',failed);socket.disconnect()}
+  },[])
   const [searchParams] = useSearchParams();
   const requestedUserId = searchParams.get('userId');
 
@@ -280,7 +291,7 @@ const Chat = () => {
       setRecentChats(prev => prev.map(c => c.id === selectedChat ? { ...c, unread: false } : c));
 
       try {
-        const res = await axios.get(`${API_BASE}/api/messages/${currentUser.id}/${selectedChat}`);
+        const res = await axios.get(`${API_BASE}/api/messages/${currentUser.id}/${selectedChat}`, {headers:{Authorization:"Bearer "+localStorage.getItem("token")}});
         const history = res.data.map(msg => ({
           id: msg.id,
           text: msg.message,
@@ -492,27 +503,25 @@ const Chat = () => {
     };
   }, []);
 
-  const handleEditMessage = async (msgId, newText, receiverId) => {
+  const handleEditMessage = async (msgId, newText) => {
     try {
       const token = localStorage.getItem('token');
       await axios.put(`${API_BASE}/api/messages/${msgId}`, { message: newText }, { headers: { Authorization: `Bearer ${token}` } });
 
       setConversation(prev => prev.map(m => m.id === msgId ? { ...m, text: newText, is_edited: true } : m));
-      socket.emit("edit_message", { id: msgId, text: newText, receiverId });
       toast.success("Message edited");
     } catch (err) {
       toast.error("Failed to edit message");
     }
   };
 
-  const handleDeleteMessage = async (msgId, receiverId) => {
+  const handleDeleteMessage = async (msgId) => {
     if (!window.confirm("Delete this message?")) return;
     try {
       const token = localStorage.getItem('token');
       await axios.delete(`${API_BASE}/api/messages/${msgId}`, { headers: { Authorization: `Bearer ${token}` } });
 
       setConversation(prev => prev.map(m => m.id === msgId ? { ...m, text: "This message was deleted", is_deleted: true } : m));
-      socket.emit("delete_message", { id: msgId, receiverId });
       toast.success("Message deleted");
     } catch (err) {
       toast.error("Failed to delete message");
@@ -533,7 +542,8 @@ const Chat = () => {
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
 
-      await socket.emit("send_message", messageData);
+      if(!socket.connected) return toast.error("Chat disconnected. Try again shortly.")
+        socket.emit("send_message", messageData);
 
       setConversation(prev => [
         ...prev,
@@ -570,17 +580,13 @@ const Chat = () => {
   }
 
   return (
-    <div className="flex h-screen bg-white dark:bg-[#0C1014] text-gray-900 dark:text-gray-100">
+    <><Toaster/><div className="day-chat flex bg-white dark:bg-[#0C1014] text-gray-900 dark:text-gray-100">
       {/* --- SIDEBAR --- */}
-      <div className={`${chatListOpen ? 'block' : 'hidden'} md:flex flex-col w-full md:w-80 border-r border-gray-200 dark:border-[#1F2429] h-full`}>
+      <div className={`${chatListOpen ? 'flex' : 'hidden'} md:flex flex-col w-full md:w-80 border-r border-gray-200 dark:border-[#1F2429] h-full`}>
         {/* Header */}
         <div className="p-5 border-b border-gray-200 dark:border-[#1F2429] flex items-center justify-between shrink-0">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">Messages</h2>
-          <div className="flex gap-2">
-            <button className="md:hidden p-2 text-gray-400 hover:bg-[#1F2429] rounded-full" onClick={() => setChatListOpen(false)}>
-              <ArrowLeft size={20} />
-            </button>
-          </div>
+          
         </div>
 
         {/* Search */}
@@ -598,7 +604,7 @@ const Chat = () => {
         </div>
 
         {/* List */}
-        <div className="flex-1 overflow-y-auto px-3 pb-3 custom-scrollbar">
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 custom-scrollbar">
           {loading ? (
             <div className="p-4 flex justify-center">
               <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
@@ -655,13 +661,13 @@ const Chat = () => {
 
 
       {/* --- MESSAGING AREA --- */}
-      <div className={`${chatListOpen ? 'hidden md:flex' : 'flex'} flex-1 flex-col bg-white dark:bg-[#0C1014] relative`}>
+      <div className={`${chatListOpen ? 'hidden md:flex' : 'flex'} min-w-0 flex-1 flex-col bg-white dark:bg-[#0C1014] relative`}>
         {selectedChat ? (
           <>
             {/* Chat Header */}
             <div className="h-[76px] bg-white dark:bg-[#0C1014] border-b border-gray-200 dark:border-[#1F2429] flex items-center justify-between px-6 sticky top-0 z-10 shadow-xs">
               <div className="flex items-center gap-4">
-                <button className="md:hidden text-gray-400" onClick={() => setChatListOpen(true)}>
+                <button aria-label="Back to contacts" className="md:hidden text-gray-400" onClick={() => setChatListOpen(true)}>
                   <ArrowLeft size={24} />
                 </button>
                 <div className="relative">
@@ -676,16 +682,12 @@ const Chat = () => {
                 </div>
               </div>
 
-              <div className="flex items-center gap-4 text-gray-500">
-                <button className="hover:text-blue-500 transition-colors p-2 rounded-full hover:bg-gray-100 dark:hover:bg-[#1F2429]"><Phone size={20} /></button>
-                <button className="hover:text-blue-500 transition-colors p-2 rounded-full hover:bg-gray-100 dark:hover:bg-[#1F2429]"><Video size={20} /></button>
-                <button className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors p-2 rounded-full hover:bg-gray-100 dark:hover:bg-[#1F2429]"><MoreVertical size={20} /></button>
-              </div>
+              <Link className="text-violet-600 font-medium text-sm" to={"/profile/"+selectedChat}>View profile</Link>
             </div>
 
             {/* Chat Messages */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
-              <Toaster />
+              
               {/* <div className="text-center my-4">
                 <span className="text-xs font-medium text-gray-400 bg-gray-100 px-3 py-1 rounded-full uppercase tracking-wider">Today</span>
               </div> */}
@@ -694,7 +696,7 @@ const Chat = () => {
                   <div className={`relative max-w-[70%] md:max-w-[60%] rounded-2xl px-5 py-3 shadow-sm ${msg.sender === "me" ? "bg-blue-600 text-white rounded-tr-sm" : "bg-white dark:bg-[#262626] text-gray-800 dark:text-white border border-gray-100 dark:border-[#262626] rounded-tl-sm"}`}>
 
                     {/* Message Text */}
-                    <p className={`text-sm leading-relaxed ${msg.is_deleted ? 'italic opacity-60' : ''}`}>
+                    <p className={`text-sm break-all leading-relaxed ${msg.is_deleted ? 'italic opacity-60' : ''}`}>
                       {msg.text}
                       {msg.is_edited && !msg.is_deleted && <span className="text-[10px] opacity-60 ml-1">(edited)</span>}
                     </p>
@@ -746,11 +748,11 @@ const Chat = () => {
                   type="text"
                   value={inputMessage}
                   onChange={(e) => setInputMessage(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
                   placeholder="Type your message..."
-                  className="flex-1 bg-transparent px-3 py-2 text-sm text-gray-900 dark:text-white outline-none placeholder-gray-400 dark:placeholder-gray-500"
+                  className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-gray-900 dark:text-white outline-none placeholder-gray-400 dark:placeholder-gray-500"
                 />
-                <button
+                <button aria-label="Send message"
                   onClick={handleSendMessage}
                   disabled={!inputMessage.trim()}
                   className={`p-2.5 rounded-lg transition-all ${inputMessage.trim() ? 'bg-blue-600 text-white shadow-md hover:bg-blue-700 transform hover:scale-105' : 'bg-gray-200 dark:bg-[#2A3138] text-gray-400 dark:text-gray-500 cursor-not-allowed'}`}
@@ -762,15 +764,15 @@ const Chat = () => {
           </>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-gray-500">
-            <div className="w-24 h-24 bg-gray-100 dark:bg-[#1F2429] rounded-full flex items-center justify-center mb-6">
-              <Info size={40} className="text-gray-400 dark:text-gray-600" />
+            <div className="w-24 h-24 bg-violet-100 dark:bg-[#1F2429] rounded-full flex items-center justify-center mb-6">
+              <Info size={40} className="text-violet-600 dark:text-gray-600" />
             </div>
-            <p className="text-lg font-semibold text-gray-700 dark:text-gray-300">No Chat Selected</p>
-            <p className="text-sm text-gray-500 mt-2 max-w-xs text-center">Choose a colleague from the sidebar to start messaging.</p>
+            <p className="text-lg font-semibold text-gray-700 dark:text-gray-300">Start a conversation</p>
+            <p className="text-sm text-gray-500 mt-2 max-w-xs text-center">Search by name or pick a recent conversation.</p>
           </div>
         )}
       </div>
-    </div >
+    </div ></>
   )
 }
 
