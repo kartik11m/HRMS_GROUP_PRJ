@@ -9,7 +9,7 @@ import {
 
 export const createTaskController = async (req, res) => {
   try {
-    if (!req.user || req.user.role !== "Admin") {
+    if (!['Manager','Admin'].includes(req.user?.role)) {
       return res.status(403).json({ success: false, message: "Only admins can create tasks" });
     }
 
@@ -22,6 +22,11 @@ export const createTaskController = async (req, res) => {
     const allowedStatuses = ['pending', 'in_progress', 'completed'];
     if (status && !allowedStatuses.includes(status)) return res.status(400).json({ success: false, message: "Invalid status" });
 
+    if(req.user.role==='Manager'){
+      const {findUserById}=await import('../models/user.model.js')
+      if(!Number.isSafeInteger(Number(assigned_to)) || !assigned_to || (await findUserById(assigned_to))?.manager_id!==req.user.id)
+        return res.status(403).json({message:'Assign work only to direct reports.'})
+    }
     // If assigned_to provided, validate user exists
     if (assigned_to) {
       const { findUserById } = await import('../models/user.model.js');
@@ -52,7 +57,7 @@ export const getTasksController = async (req, res) => {
     }
 
     // If the requester is not an admin, default to their own tasks only when no assignedTo is specified.
-    if (req.user.role !== 'Admin' && !assignedTo) {
+    if (req.user.role !== 'Admin') {
       assignedTo = req.user.id;
     }
 
@@ -83,6 +88,8 @@ export const updateTaskController = async (req, res) => {
       return res.status(403).json({ success: false, message: "Not authorized to update this task" });
     }
 
+    if(req.user.role!=='Admin' && Object.keys(updates).some(k=>!['status','percent_completed'].includes(k)))
+      return res.status(403).json({message:'Only progress may be changed.'})
     // Validate updates
     if (typeof updates.percent_completed !== 'undefined') {
       const v = Number(updates.percent_completed);
@@ -146,7 +153,7 @@ export const getTasksSummaryController = async (req, res) => {
     if (req.user.role === 'Admin') {
       data = await getTasksSummary(null);
     } else {
-      const userId = assignedOnly || req.user.id;
+      const userId = req.user.id;
       data = await getTasksSummary(userId);
     }
 

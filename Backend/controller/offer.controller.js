@@ -41,7 +41,7 @@ export const createOffer = async (req, res) => {
 
     res.status(201).json({
       message: "Offer letter generated",
-      pdf: pdfPath,
+      pdf: "/api/offers/"+offer.id+"/download",
       offer: result.rows[0],
     });
   } catch (error) {
@@ -54,9 +54,9 @@ export const createOffer = async (req, res) => {
 export const downloadOfferLetter = async (req, res) => {
   try {
     const { id } = req.params;
-    console.log("The id is : ",id);
+    if (!/^\d+$/.test(id)) return res.sendStatus(400);
 
-    const pdfPath = path.join(process.cwd(), "offers", `offer_${id}.pdf`);
+    const pdfPath = path.join(process.env.OFFER_DIR||path.join(process.cwd(), "offers"), `offer_${id}.pdf`);
     
 
     if (!fs.existsSync(pdfPath)) {

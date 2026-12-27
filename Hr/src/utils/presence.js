@@ -108,7 +108,7 @@ const checkIdle = () => {
 
 const initSocket = () => {
   try {
-    socket = io(API_BASE.replace(/^http/, 'ws'));
+    socket = io(API_BASE,{auth:cb=>cb({token:localStorage.getItem('token')})});
 
     socket.on('connect', () => {
       if (DEBUG) console.debug('[presence] socket connected', socket.id);
@@ -180,3 +180,4 @@ export function initPresence() {
     activityEvents.forEach(ev => window.removeEventListener(ev, onActivity));
   };
 }
+

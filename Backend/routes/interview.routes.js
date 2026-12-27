@@ -3,12 +3,12 @@ import {
   scheduleInterview,
   getInterviews
 } from "../controller/interview.controller.js";
-import { authMiddleware } from "../middleware/auth.middleware.js";
+import { authMiddleware, authorizeRoles } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
 // Interview routes
-router.post("/", authMiddleware, scheduleInterview);
-router.get("/", getInterviews);
+router.post("/", authMiddleware, authorizeRoles('Admin'), scheduleInterview);
+router.get("/", authMiddleware, authorizeRoles('Admin'), getInterviews);
 
 export default router;

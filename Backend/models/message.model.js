@@ -53,16 +53,16 @@ export const updateMessageStatus = async (id, status) => {
     return result.rows[0];
 };
 
-export const editMessage = async (id, newMessage) => {
-    const query = `UPDATE messages SET message = $1, is_edited = TRUE WHERE id = $2 RETURNING *`;
-    const result = await pool.query(query, [newMessage, id]);
+export const editMessage = async (id, newMessage, owner) => {
+    const query = `UPDATE messages SET message = $1, is_edited = TRUE WHERE id = $2 AND sender_id = $3 AND NOT is_deleted RETURNING *`;
+    const result = await pool.query(query, [newMessage, id, owner]);
     return result.rows[0];
 };
 
-export const deleteMessage = async (id) => {
+export const deleteMessage = async (id, owner) => {
     // Soft delete: We keep the record but mark as deleted and hide content
-    const query = `UPDATE messages SET is_deleted = TRUE, message = '' WHERE id = $1 RETURNING *`;
-    const result = await pool.query(query, [id]);
+    const query = `UPDATE messages SET is_deleted = TRUE, message = '' WHERE id = $1 AND sender_id = $2 RETURNING *`;
+    const result = await pool.query(query, [id, owner]);
     return result.rows[0];
 };
 

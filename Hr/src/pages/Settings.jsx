@@ -1,3 +1,4 @@
+import {logout} from '../services/auth.service'
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -9,7 +10,8 @@ import {
 
 const SettingsPage = () => {
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState(true);
+  const [notifications, setNotifications] = useState(()=>localStorage.getItem('notifications')!=='off');
+  const [notice,notify]=useState('')
 
   // ✅ Initialize state based on LocalStorage
   const [darkMode, setDarkMode] = useState(() => {
@@ -43,7 +45,9 @@ const SettingsPage = () => {
   }, [darkMode]);
 
   const settingsItems = [
-    { icon: <Bell size={22} />, label: 'Notification', hasToggle: true, toggleState: notifications, onToggle: () => setNotifications(!notifications) },
+    {icon:<Shield size={22}/>,label:JSON.parse(localStorage.getItem('user')).verified_at?'Email verified':'Verify email',path:'/account/verify'},
+    {icon:<Shield size={22}/>,label:'Reset password',path:'/account/reset'},
+    { icon: <Bell size={22} />, label: 'Notification', hasToggle: true, toggleState: notifications, onToggle: () => {localStorage.setItem('notifications',notifications?'off':'on');setNotifications(!notifications)} },
     { icon: <Moon size={22} />, label: 'Dark Mode', hasToggle: true, toggleState: darkMode, onToggle: handleThemeToggle },
     { icon: <Star size={22} />, label: 'Rate App', path: '/settings/rate' },
     { icon: <LinkIcon size={22} />, label: 'Share Link' },
@@ -64,7 +68,7 @@ const SettingsPage = () => {
         </div>
 
         <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md border border-gray-200 dark:border-slate-700 overflow-hidden transition-colors duration-300">
-          {settingsItems.map((item, index) => (
+          <p role="status">{notice}</p>{settingsItems.map((item, index) => (
             <div
               key={index}
               className={`flex items-center justify-between px-6 py-4 ${
@@ -76,9 +80,10 @@ const SettingsPage = () => {
               } transition-colors duration-200`}
               onClick={async (e) => {
                 if (item.hasToggle || item.onToggle) return;
+                if(item.label==='Share Link'){try{await navigator.clipboard.writeText(location.origin);notify('Link copied')}catch{notify(location.origin)}}
                 if (item.path) return navigate(item.path);
                 if (item.isLogout) {
-                  // ... logout logic ...
+                  await logout()
                 }
               }}
             >

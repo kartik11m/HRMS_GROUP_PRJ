@@ -23,12 +23,14 @@ export const authenticate = async (req, res, next) => {
     if (blacklisted) return res.status(401).json({ message: "Token is blacklisted. Please login again." });
 
     // Verify token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || "secret");
+    const decoded = jwt.verify(token, process.env.JWT_SECRET,{audience:process.env.ORG_ID||'local'});
 
     // Fetch user from database
     const user = await findUserById(decoded.id);
     if (!user) return res.status(401).json({ message: "User not found" });
 
+    if ((decoded.version??0)!==user.session_version || ['INACTIVE','RESIGNED'].includes(user.status?.toUpperCase()))
+      return res.status(401).json({message:'Please sign in again.'})
     // Attach user and token to request object
     req.user = user;
     req.token = token;
@@ -49,7 +51,7 @@ export const authenticate = async (req, res, next) => {
  */
 export const authorizeRoles = (...allowedRoles) => {
   return (req, res, next) => {
-    const userRole = req.user && (req.user.role || req.user.designation);
+    const userRole = req.user && (req.user.role);
     if (!req.user || !allowedRoles.includes(userRole)) {
       return res.status(403).json({ message: "Forbidden: You do not have access to this resource" });
     }
@@ -70,7 +72,7 @@ export const optionalAuth = async (req, res, next) => {
     }
 
     try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret');
+      const decoded = jwt.verify(token, process.env.JWT_SECRET,{audience:process.env.ORG_ID||'local'});
       req.user = decoded;
       req.token = token;
     } catch (err) {

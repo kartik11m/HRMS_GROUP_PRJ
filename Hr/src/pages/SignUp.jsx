@@ -96,7 +96,7 @@ const SignUp = () => {
 
         if (response.ok) {
           // Success - status 201
-          alert("✅ Account created successfully!");
+          
 
           // Auto-login logic
           localStorage.setItem("token", data.token);
@@ -130,26 +130,12 @@ const SignUp = () => {
   };
 
   return (
-    <div className="min-h-screen w-screen flex items-center justify-center font-[Poppins] px-4 md:px-12 lg:px-24 py-12">
-      <div className="w-full max-w-5xl bg-white rounded-lg shadow-xl overflow-hidden min-h-[75vh]">
-        <div className="flex flex-col md:flex-row">
-          <div className="w-full md:w-2/3 p-6 sm:p-8 md:p-16 relative">
-            <img
-              src="flower.png"
-              alt="flower background"
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-20 pointer-events-none md:hidden w-[75%]"
-            />
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold mb-1 lowercase text-black relative z-10">
-              create an account
-            </h2>
-            <p className="mb-4 text-sm sm:text-base text-gray-700 relative z-10">
-              already have an account?{' '}
-              <Link to="/login" className="text-black font-bold">
-                log in
-              </Link>
-            </p>
-
-            <form id="createAccountForm" className="space-y-4 relative z-10" onSubmit={handleSubmit}>
+    <main className="account">
+       <div className="account-card signup">
+        <Link className="wordmark" to="/"><img src="/day.svg" width="34" alt=""/>Dayflow</Link>
+        <h1>Create your account</h1>
+        <p>Already have an account? <Link to="/login">Sign in</Link></p>
+        <form id="createAccountForm" className="signup-grid" onSubmit={handleSubmit}>
               <div>
                 <label htmlFor="name" className="block text-sm font-semibold mb-1 text-black">Name</label>
                 <input id="name" name="name" type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full max-w-[400px] border border-gray-300 rounded-md p-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base" placeholder="Your name" />
@@ -253,18 +239,8 @@ const SignUp = () => {
 
               <p className="text-sm text-gray-800 text-center w-full max-w-[400px]">already have an account? <Link to="/login" className="font-bold text-black">log in</Link></p>
             </form>
-          </div>
-
-          <div className="w-full md:w-1/2 flex items-center justify-end p-6 md:p-10 bg-transparent">
-            <img
-              src="flower.png"
-              alt="flower illustration"
-              className="hidden md:block w-full md:max-w-[2800px] lg:max-w-[3200px] xl:max-w-[3800px] object-contain mr-0 scale-[1.4]"
-            />
-          </div>
-        </div>
-      </div>
-    </div>
+       </div>
+      </main>
   );
 }
 

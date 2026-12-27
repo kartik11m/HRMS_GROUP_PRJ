@@ -61,7 +61,7 @@ export default function HiringStatsChart() {
   };
 
   return (
-    <div className="w-full h-[400px] bg-white dark:bg-slate-900 p-6 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
+    <div className="w-full bg-white dark:bg-slate-900 p-6 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h2 className="text-lg font-bold text-gray-900 dark:text-slate-100">Monthly Hiring & Resignations</h2>
@@ -81,7 +81,7 @@ export default function HiringStatsChart() {
           return <div className="p-6 text-center text-gray-500">No hiring data available for the current year.</div>;
         }
         return (
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height={280}>
             <LineChart data={data}>
               <CartesianGrid stroke="#E6E6E6" strokeDasharray="3 3" />
 

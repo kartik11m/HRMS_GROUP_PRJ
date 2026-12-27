@@ -9,7 +9,7 @@ export default function Applications() {
   const fetchApplications = async () => {
     // Mocking response for demo if API fails, otherwise use your API
     try {
-      const res = await axios.get(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/applications`);
+      const res = await axios.get(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/applications`,{headers:{Authorization:"Bearer "+token}});
       setApplications(res.data);
     } catch (e) {
       console.log("API not ready yet");
@@ -46,7 +46,7 @@ export default function Applications() {
 
   return (
     <div>
-      <div className="px-8 pb-8 mt-20 dark:bg-slate-800">
+      <div className="pb-8 dark:bg-slate-800">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-bold text-[#020839] dark:text-slate-100">Applications</h1>
           <span className="text-gray-500 dark:text-slate-400 text-sm">
@@ -54,7 +54,7 @@ export default function Applications() {
           </span>
         </div>
 
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 dark:border-none overflow-hidden dark:bg-slate-900">
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 dark:border-none overflow-x-auto dark:bg-slate-900">
           <table className="w-full">
             <thead className="bg-gray-50 border-b dark:bg-slate-600">
               <tr>

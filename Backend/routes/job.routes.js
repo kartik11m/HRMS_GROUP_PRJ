@@ -1,3 +1,4 @@
+import { authenticate,authorizeRoles } from "../middleware/auth.middleware.js";
 import express from "express";
 import {
   addJob,
@@ -10,12 +11,12 @@ const router = express.Router();
 // Job routes
 
 // Create a new job
-router.post("/", addJob);
+router.post("/", authenticate, authorizeRoles("Admin"), addJob);
 
 // Get all jobs
 router.get("/", fetchJobs);
 
 // Delete job by ID
-router.delete("/:id", deleteJob);
+router.delete("/:id", authenticate, authorizeRoles("Admin"), deleteJob);
 
 export default router;

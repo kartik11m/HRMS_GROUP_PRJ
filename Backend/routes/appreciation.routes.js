@@ -30,3 +30,4 @@ router.get("/:id/comments", getCommentsController);
 router.delete("/:id/comments/:commentId", authenticate, deleteCommentController);
 
 export default router;
+

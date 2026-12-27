@@ -6,7 +6,6 @@ import { useNavigate } from 'react-router-dom';
 function EmployeesPage() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -296,33 +295,13 @@ function EmployeesPage() {
     <div className="flex bg-[#f9fafb] dark:bg-slate-800 min-h-screen relative font-inter">
       <div className="w-full transition-all duration-300">
 
-        {/* Mobile Header */}
-        <div className="lg:hidden bg-white dark:bg-slate-800 p-4 shadow-sm flex items-center justify-between sticky top-0 z-30 border-b border-gray-100 dark:border-slate-700">
-          <h1 className="text-xl font-bold text-gray-900 dark:text-slate-100">HRMS</h1>
-          <button onClick={() => setIsSidebarOpen(true)} className="p-2 text-gray-600 dark:text-slate-400">
-            <i className="fas fa-bars text-2xl"></i>
-          </button>
-        </div>
-
         <div className="p-6 sm:p-10 max-w-[1600px] mx-auto">
 
           {/* Header Section */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
             <div>
-              <nav className="flex mb-2" aria-label="Breadcrumb">
-                <ol className="inline-flex items-center space-x-1 md:space-x-3">
-                  <li className="inline-flex items-center">
-                    <span className="text-sm font-medium text-gray-500  dark:text-slate-400">Employee Management</span>
-                  </li>
-                  <li>
-                    <div className="flex items-center">
-                      <span className="mx-2 text-gray-400 dark:text-slate-400">/</span>
-                      <span className="text-sm font-medium text-gray-900 dark:text-slate-100">Employees</span>
-                    </div>
-                  </li>
-                </ol>
-              </nav>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100 tracking-tight">Employees Directory</h1>
+              
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100 tracking-tight">Employee directory</h1>
               <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">Manage and view all employee profiles</p>
             </div>
 
@@ -425,11 +404,11 @@ function EmployeesPage() {
                         <tr key={user.id} className="hover:bg-gray-50/80 dark:hover:bg-slate-800 transition-colors group">
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-4">
-                              <img
+                              {user.profile_picture ? <img
                                 src={user.profile_picture ? (user.profile_picture.startsWith('http') ? user.profile_picture : `${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}${user.profile_picture}`) : "/pexels-olly-927022.jpg"}
                                 alt=""
                                 className="w-10 h-10 rounded-full object-cover border border-gray-200 dark:border-slate-700"
-                              />
+                              /> : <span className="grid place-items-center rounded-full bg-violet-100 text-violet-700 w-10 h-10 shrink-0 font-semibold">{user.fullname?.charAt(0)}</span>}
                               <div>
                                 <div className="font-bold text-gray-900 dark:text-slate-100">{user.fullname}</div>
                                 <div className="text-xs text-gray-500 dark:text-slate-400">{user.employee_id || `#EMP-${user.id}`}</div>

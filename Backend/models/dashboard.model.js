@@ -17,7 +17,7 @@ export const createDashboardStatsTable = async () => {
     try {
         await pool.query(query);
         console.log("✅ Dashboard Stats table created successfully");
-        await seedDashboardStats();
+        if(process.env.SEED_DEMO==='true')await seedDashboardStats();
     } catch (error) {
         console.error("❌ Error creating dashboard stats table:", error);
     }
@@ -164,3 +164,4 @@ export const getOverviewStats = async () => {
         throw error;
     }
 };
+

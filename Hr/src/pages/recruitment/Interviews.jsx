@@ -19,14 +19,14 @@ export default function Interviews() {
   // Fetch applications & interviews
   const fetchData = async () => {
     try {
-      const appRes = await axios.get(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/applications`);
+      const appRes = await axios.get(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/applications`,{headers:{Authorization:"Bearer "+token}});
       setApplications(
         appRes.data.filter((a) =>
           ["APPLIED", "INTERVIEW"].includes(a.status)
         )
       );
 
-      const intRes = await axios.get(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/interviews`);
+      const intRes = await axios.get(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/interviews`,{headers:{Authorization:"Bearer "+token}});
       setInterviews(intRes.data);
     } catch (e) {
       console.log("API Error", e);
@@ -80,7 +80,7 @@ export default function Interviews() {
   return (
     <div>
       {/* CONTENT */}
-      <div className="px-8 mt-10 pb-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="pb-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* LEFT: FORM */}
         <div className="lg:col-span-1 ">
           <h2 className="text-xl font-bold mb-6 text-[#020839] dark:text-slate-100">
@@ -183,7 +183,7 @@ export default function Interviews() {
                   </select>
                 </div>
 
-                <button className="w-full py-2 rounded-full bg-[#0066FF] text-white font-bold hover:bg-blue-600 hover:bg-blue-100 dark:hover:bg-blue-600 transition">
+                <button className="w-full py-2 rounded-full bg-blue-600 text-white font-bold hover:bg-blue-600  dark:hover:bg-blue-600 transition">
                   Schedule Interview
                 </button>
               </div>
@@ -198,7 +198,7 @@ export default function Interviews() {
             Upcoming Interviews
           </h2>
 
-          <div className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border overflow-x-auto">
             {interviews.length === 0 ? (
               <div className="p-6 text-center text-gray-500 dark:text-slate-100">
                 No interviews scheduled yet
@@ -221,8 +221,8 @@ export default function Interviews() {
                         {intv.candidate_name ||
                           `Candidate #${intv.application_id}`}
                       </td>
-                      <td className="p-3">{intv.interview_date}</td>
-                      <td className="p-3">{intv.interview_time}</td>
+                      <td className="p-3">{new Date(intv.interview_date).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</td>
+                      <td className="p-3">{intv.interview_time?.slice(0,5)}</td>
                       <td className="p-3">{intv.interviewer}</td>
                       <td className="p-3">
                         <span className="bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-100 px-2 py-1 rounded text-xs">
