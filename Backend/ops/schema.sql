@@ -404,3 +404,28 @@ CREATE TABLE IF NOT EXISTS personnel_documents (
  kind text NOT NULL, period text NOT NULL, amount numeric(14,2), currency text,
  content bytea NOT NULL, uploaded timestamptz NOT NULL DEFAULT now(), UNIQUE(owner,kind,period)
 );
+
+CREATE TABLE IF NOT EXISTS hr_requests (
+ id serial PRIMARY KEY, owner integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ kind text NOT NULL, starts date NOT NULL, ends date NOT NULL, days integer NOT NULL,
+ arrival timestamptz, departure timestamptz, reason text NOT NULL,
+ status text NOT NULL DEFAULT 'Pending', reviewer integer, response text, decided timestamptz,
+ created timestamptz DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS hr_request_dates ON hr_requests(owner,starts,ends);
+CREATE TABLE IF NOT EXISTS hr_reviews (
+ id serial PRIMARY KEY, owner integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ cycle text NOT NULL, goals text NOT NULL, progress integer DEFAULT 0,
+ reflection text, rating integer, feedback text, reviewer integer, acknowledged timestamptz,
+ UNIQUE(owner,cycle)
+);
+CREATE TABLE IF NOT EXISTS hr_rates (
+ owner integer REFERENCES users(id) ON DELETE CASCADE,
+ currency text NOT NULL, salary numeric(12,2) NOT NULL, allowance numeric(12,2) NOT NULL,
+ deduction numeric(12,2) NOT NULL, effective text NOT NULL, PRIMARY KEY(owner,effective)
+);
+CREATE TABLE IF NOT EXISTS hr_payroll (
+ owner integer REFERENCES users(id) ON DELETE CASCADE, period text NOT NULL,
+ breakdown jsonb NOT NULL, issued_by integer NOT NULL, issued_at timestamptz DEFAULT now(),
+ PRIMARY KEY(owner,period)
+);

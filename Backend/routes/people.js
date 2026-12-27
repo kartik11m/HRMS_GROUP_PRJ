@@ -1,3 +1,4 @@
+import {clock} from './hr.js'
 import {Router} from 'express'
 import multer from 'multer'
 import pool from '../db/db.js'
@@ -81,14 +82,7 @@ router.put('/acknowledge',run(async(req,res)=>{
  await pool.query('INSERT INTO member_setup(owner,acknowledged) VALUES($1,true) ON CONFLICT(owner) DO UPDATE SET acknowledged=true',[req.user.id])
  res.json({ok:true})
 }))
-router.post('/clock',run(async(req,res)=>{
- const {date,action}=req.body
- if(!dateOK(date)||Math.abs(Date.now()-Date.parse(date)-43200000)>26*3600000||!['in','out'].includes(action))return invalid(res,'Check your device date.')
- const r=await pool.query(action==='in'?'INSERT INTO day_attendance(owner,workday) VALUES($1,$2) ON CONFLICT DO NOTHING':
- 'UPDATE day_attendance SET departure=now() WHERE owner=$1 AND workday=$2 AND departure IS NULL',[req.user.id,date])
- if(!r.rowCount)return res.status(409).json({message:'Attendance already changed. Refresh the page.'})
- res.json({ok:true})
-}))
+router.post('/clock',clock)
 router.post('/documents',(req,res,next)=>upload(req,res,e=>e?invalid(res,'Choose one PDF under 3 MB.'):next()),run(async(req,res)=>{
  const pdf=req.file?.buffer
  if(!pdf||pdf.subarray(0,5).toString()!=='%PDF-')return invalid(res,'Choose a PDF under 3 MB.')

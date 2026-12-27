@@ -1,3 +1,4 @@
+import hr from './hr.js'
 import people from './people.js'
 import { Router } from 'express'
 import pool from '../db/db.js'
@@ -8,6 +9,7 @@ const admin=authorizeRoles('Admin')
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next)
 router.use(authenticate,(req,res,next)=>{res.set('Cache-Control','no-store');next()})
 
+router.use('/hr',hr)
 router.use('/people',people)
 router.get('/me',(req,res)=>{
   const {id,fullname,email,department,role,profile_picture,job_title,verified_at,points,manager_id}=req.user

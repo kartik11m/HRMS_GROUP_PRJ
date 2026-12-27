@@ -1,5 +1,6 @@
 import './App.css'
 const Account=lazy(()=>import('./pages/Account'))
+const HR=lazy(()=>import('./pages/HR'))
 const Access=lazy(()=>import('./pages/Access'))
 
 import { Routes, Route } from 'react-router-dom'
@@ -62,6 +63,7 @@ function App() {
       <div>
         <Suspense fallback={<div className="day-loading" role="status">Loading Dayflow…</div>}><Routes>
           <Route path="/account/:purpose" element={<Account/>}/>
+          <Route path="/hr" element={<ProtectedRoute><Layout><HR/></Layout></ProtectedRoute>}/>
           <Route path="/access" element={<ProtectedRoute><Layout><Access/></Layout></ProtectedRoute>}/>
           <Route path='/' element={<Home />} />
           <Route path="/home" element={<Home />} />

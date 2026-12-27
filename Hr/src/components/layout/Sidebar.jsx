@@ -28,7 +28,7 @@ export default function Sidebar(){
  const {pathname}=useLocation()
  const links=[
   ['Daily planner','home',Sunrise],['Dashboard','dashboard',LayoutGrid],
-  ['Assigned tasks',user.role==='Admin'?'admin/tasks':'profile/tasks',CircleCheck],
+  ['HR center','hr',BriefcaseBusiness],['Assigned tasks',user.role==='Admin'?'admin/tasks':'profile/tasks',CircleCheck],
   ['Chat','chat',MessageSquare],['Events','event',CalendarDays],['Team feed','feed',Newspaper],
   ['Employees','employees',Users],['Recruitment','recruitment',BriefcaseBusiness],
   ['Recognition','recognition',Award],['Rewards','redemption',Gift],
@@ -59,7 +59,7 @@ export default function Sidebar(){
  },[])
  const brand=<Link to="/" className="wordmark"><img width="34" alt="" src="/day.svg"/>Dayflow</Link>
  function menu(filter=''){
-  return <nav>{links.filter(([label])=>label.toLowerCase().includes(filter.toLowerCase())).map(([label,path,Icon])=>
+  return <nav>{links.filter(([label])=>(label==='HR center'?'hr center attendance leave payroll payslip performance reviews':label.toLowerCase()).includes(filter.toLowerCase())).map(([label,path,Icon])=>
     <NavLink key={path} to={'/'+path} end={path==='profile'&&pathname==='/profile/tasks'} onClick={()=>drawer.current.close()}>
       {createElement(Icon,{size:18})}{label}{label==='Assigned tasks'&&count>0&&<small>{count}</small>}
     </NavLink>)}

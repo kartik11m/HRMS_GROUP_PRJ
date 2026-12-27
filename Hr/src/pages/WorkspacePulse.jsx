@@ -135,7 +135,7 @@ export default function WorkspacePulse({data,date,refresh}){
  {!me.departure&&<button className="pulse-primary" disabled={busy} onClick={()=>save('clock',{date,action:me.arrival?'out':'in'},'POST')}>{me.arrival?'Check out':'Check in'}</button>}</>
  }
  return <section className="pulse">
- <div className="pulse-head"><strong>{company.name}</strong>
+ <div className="pulse-head"><strong>{company.name}</strong><Link className="pulse-hr" to="/hr">HR center →</Link>
  <button onClick={()=>open('My attendance')}><Clock3 size={15}/>{me.departure?'Day finished':me.arrival?'Check out':'Check in'}</button>
  <button onClick={()=>open('Your profile')}>Profile · {profile.filter(Boolean).length*25}%</button>
  <button onClick={()=>open('Your documents')}>My files</button>
