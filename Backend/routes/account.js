@@ -1,7 +1,7 @@
 import {Router} from 'express'
 import {randomBytes,createHash} from 'node:crypto'
 import {mkdir,writeFile} from 'node:fs/promises'
-import {mailer} from '../operations.js'
+import {mailer,mailEnabled} from '../operations.js'
 import bcrypt from 'bcrypt'
 import pool from '../db/db.js'
 import {authenticate} from '../middleware/auth.middleware.js'
@@ -39,7 +39,7 @@ router.post('/request/:purpose',(req,res,next)=>{
   next()
 },async(req,res)=>{
   const purpose=req.params.purpose
-  if(!process.env.FRONTEND_ORIGIN||(!process.env.SMTP_HOST&&process.env.LOCAL_MAIL!=='1'))
+  if(!process.env.FRONTEND_ORIGIN||(!mailEnabled()&&process.env.LOCAL_MAIL!=='1'))
     return res.status(503).json({message:'Account email is not configured.'})
   try{
     const user=req.user||(await pool.query('SELECT id,email FROM users WHERE email=$1',[req.body.email.trim()])).rows[0]

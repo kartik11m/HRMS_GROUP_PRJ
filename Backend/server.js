@@ -338,8 +338,8 @@ const initDb = async () => {
 };
 if(process.env.AUTO_MIGRATE!=='false')await initDb();
 if(process.env.NODE_ENV==='production'){
- const {mailer}=await import('./operations.js')
- if(process.env.MAIL_DISABLED!=='true')await mailer().verify()
+ const {mailer,mailEnabled}=await import('./operations.js')
+ if(mailEnabled())await mailer().verify()
 }
 const startServer = async () => {
     const preferred = parseInt(port, 10);

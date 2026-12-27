@@ -1,4 +1,4 @@
-import {validate,observe,mailer} from './operations.js'
+import {validate,observe,mailer,mailEnabled} from './operations.js'
 import {bindOrganization} from './db/db.js'
 import express from "express";
 import cors from "cors";
@@ -134,10 +134,10 @@ app.post('/api/contact', limit, async (req, res) => {
             return res.status(400).json({ error: 'Missing fields' });
         }
         // If SMTP configured, send mail
-        if(!process.env.SMTP_HOST)return res.status(503).json({message:'Mail delivery unavailable'})
+        if(!mailEnabled())return res.status(503).json({message:'Mail delivery unavailable'})
         {
             const transporter=mailer();
-            const to = process.env.CONTACT_TO || process.env.SMTP_USER;
+            const to = process.env.CONTACT_TO || process.env.SMTP_FROM;
             await transporter.sendMail({
                 from: process.env.SMTP_FROM, replyTo:email,
                 to,
@@ -157,10 +157,10 @@ app.post('/api/feedback', limit, async (req, res) => {
         const { rating, comment } = req.body;
         if (!rating) return res.status(400).json({ error: 'Rating required' });
         // If SMTP configured, send a notification email
-        if(!process.env.SMTP_HOST)return res.status(503).json({message:'Mail delivery unavailable'})
+        if(!mailEnabled())return res.status(503).json({message:'Mail delivery unavailable'})
         {
             const transporter=mailer();
-            const to = process.env.FEEDBACK_TO || process.env.SMTP_USER;
+            const to = process.env.FEEDBACK_TO || process.env.SMTP_FROM;
             await transporter.sendMail({
                 from: process.env.SMTP_FROM,
                 to,

@@ -1,5 +1,25 @@
 import nodemailer from 'nodemailer'
+export function mailEnabled(env=process.env){
+ return Boolean(env.SMTP_FROM && (env.BREVO_API_KEY || (env.MAIL_DISABLED!=='true'&&env.SMTP_HOST&&env.SMTP_USER&&env.SMTP_PASS)))
+}
 export function mailer(){
+ if(process.env.BREVO_API_KEY){
+  const headers={'api-key':process.env.BREVO_API_KEY,'Content-Type':'application/json'}
+  async function brevo(path,body){
+   const response=await fetch('https://api.brevo.com/v3/'+path,{headers,method:body?'POST':'GET',body:JSON.stringify(body),signal:AbortSignal.timeout(15000)})
+   if(!response.ok)throw Error('Brevo HTTP '+response.status)
+   return response.json()
+  }
+  return {
+   async verify(){
+    const {senders}=await brevo('senders')
+    if(!senders.some(s=>s.email.toLowerCase()===process.env.SMTP_FROM?.toLowerCase()&&s.active))throw Error('Verify SMTP_FROM in Brevo')
+   },
+   sendMail({to,subject,text,replyTo}){
+    return brevo('smtp/email',{sender:{name:'Dayflow',email:process.env.SMTP_FROM},to:[{email:to}],subject,textContent:text,replyTo:replyTo?{email:replyTo}:undefined})
+   }
+  }
+ }
  const {SMTP_HOST,SMTP_USER,SMTP_PASS,SMTP_PORT='587'}=process.env
  if(!SMTP_HOST||!SMTP_USER||!SMTP_PASS)throw Error('SMTP unavailable')
  return nodemailer.createTransport({host:SMTP_HOST,port:Number(SMTP_PORT),secure:SMTP_PORT==='465',requireTLS:true,auth:{user:SMTP_USER,pass:SMTP_PASS},connectionTimeout:8000,socketTimeout:15000})
@@ -8,7 +28,7 @@ export function validate(env){
  if(env.NODE_ENV!=='production')return
  for(const name of ['ORG_ID','DATABASE_URL','JWT_SECRET','FRONTEND_ORIGIN','METRICS_TOKEN'])
    if(!env[name])throw Error('Missing '+name)
- if(env.MAIL_DISABLED!=='true'&&(!env.SMTP_HOST||!env.SMTP_USER||!env.SMTP_FROM||!env.SMTP_PASS))throw Error('Missing mail configuration')
+ if(env.MAIL_DISABLED!=='true'&&!mailEnabled(env))throw Error('Missing mail configuration')
  if(!/^[a-z0-9-]{2,48}$/.test(env.ORG_ID)||env.JWT_SECRET.length<32||env.METRICS_TOKEN.length<32||env.LOCAL_MAIL==='1'||env.ALLOW_SIGNUP==='true'||!/^https:\/\//.test(env.FRONTEND_ORIGIN)||new URL(env.FRONTEND_ORIGIN).origin!==env.FRONTEND_ORIGIN)throw Error('Invalid production configuration')
 }
 export function observe(app){
