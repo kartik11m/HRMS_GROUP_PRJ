@@ -52,7 +52,7 @@ function Review({r,me,send}){
 export default function HR(){
  const [params,change]=useSearchParams()
  const tab=tabs.find(([label])=>label===params.get('tab'))?.[0]||'Attendance'
- const [period,choose]=useState(()=>local().slice(0,7)),[data,set]=useState(null)
+ const [period,choose]=useState(()=>/^20\d\d-(0[1-9]|1[0-2])$/.test(params.get('period'))?params.get('period'):local().slice(0,7)),[data,set]=useState(null)
  const [day,selectDay]=useState('')
  const [busy,wait]=useState(false),[error,warn]=useState(''),[note,say]=useState('')
  const [version,reload]=useState(0),[owner,pick]=useState(''),[now,tick]=useState(Date.now())

@@ -123,6 +123,77 @@ try{
  await act(manager,undo,409)
  assert.equal(Number((await getHR(emp)).members[0].balance),10)
  await act(manager,{...undo,id:1},409)
+ const hub='workspace/connect'
+ const connect=(auth,action,body={},status)=>call(hub,{action,...body},auth,status)
+ const inbox=async auth=>(await call(hub+'/inbox',null,auth)).items
+ const {scoped}=await import('../db/tenant.js')
+ const {deliver}=await import('../routes/reminders.js')
+ const {rows:[alpha]}=await rootPool.query("SELECT workspace FROM public.workspaces WHERE name='Alpha'")
+ const {default:pool}=await import('../db/db.js')
+ await connect(emp,'announce',{title:'Blocked',body:'test'},403)
+ await connect(a.auth,'announce',{title:'Welcome',body:'Team update',pinned:true})
+ assert.equal((await inbox(c.auth)).length,0)
+ const notice=(await inbox(emp)).find(n=>n.category==='Company')
+ assert.ok((await inbox(emp)).some(n=>n.category==='Payroll'))
+ await connect(manager,'read',{id:notice.id},403)
+ await connect(emp,'archive',{id:notice.id})
+ await connect(emp,'restore',{id:notice.id})
+ await connect(emp,'preferences',{zone:'UTC',muted:true})
+ await connect(emp,'remind',{title:'Test',due:new Date(Date.now()+60000)})
+ await scoped(alpha.workspace,async()=>{
+  await pool.query("UPDATE personal_reminders SET due=now()-interval '1 minute'")
+  await pool.query("INSERT INTO tasks(title,assigned_to,due_date) VALUES('Ship',3,current_date)")
+  await pool.query("INSERT INTO messages(sender_id,receiver_id,message) VALUES(1,3,'Hello')")
+  await deliver()
+  assert.equal(await deliver(),0)
+ })
+ assert.equal((await inbox(emp)).filter(n=>n.category==='Reminders').length,2)
+ const {room}=await connect(manager,'create',{name:'Design',members:[3]})
+ await connect(a.auth,'post',{room,body:'no'},403)
+ await connect(emp,'post',{room,body:'First'})
+ const {posts}=await call(hub+'/groups?room='+room,null,manager)
+ const postId=posts[0].id
+ await connect(manager,'post',{room,reply:postId,body:'Thanks'})
+ await connect(manager,'edit',{room,id:postId,body:'no'},403)
+ await connect(manager,'react',{room,id:postId,reaction:'Love'})
+ await connect(emp,'edit',{room,id:postId,body:'Updated'})
+ const history=await call(hub+'/groups?room='+room,null,emp)
+ assert.equal(history.posts[0].reactions.length,1)
+ assert.equal(history.posts[1].quoted,'Updated')
+ await call(hub+'/groups?room='+room,null,c.auth,403)
+ await connect(emp,'readAll')
+ assert.equal((await call(hub+'/badge',null,emp)).count,0)
+ if(process.env.TEST_LIVE_CHAT==='1'){
+  const {spawn}=await import('node:child_process')
+  const {createRequire}=await import('node:module')
+  const {io}=createRequire(new URL('../../Hr/package.json',import.meta.url))('socket.io-client')
+  const host='http://127.0.0.1:45687'
+  const child=spawn(process.execPath,['server.js'],{windowsHide:true,env:{...process.env,HOST:'127.0.0.1',PORT:'45687',MIGRATE_ONLY:'0'}})
+  const sockets=[]
+  try{
+   await new Promise((ok,no)=>{
+    const timer=setTimeout(()=>no(Error('Server startup timed out')),14000)
+    child.stdout.on('data',data=>{if(String(data).includes('Server is running')){clearTimeout(timer);ok()}})
+   })
+   const hits=[0,0,0]
+   for(const auth of [emp,manager,c.auth]){
+    const socket=io(host,{auth:{token:auth},forceNew:true,reconnection:false})
+    const index=sockets.length
+    sockets.push(socket)
+    socket.on('inbox:refresh',()=>hits[index]++)
+    await new Promise((ok,no)=>{socket.on('connect',ok);socket.on('connect_error',no)})
+   }
+   const response=await fetch(host+'/api/'+hub,{method:'POST',headers:{authorization:'Bearer '+manager,'content-type':'application/json'},body:JSON.stringify({action:'post',room,body:'Live test'})})
+   assert.equal(response.status,200)
+   await new Promise(ok=>setTimeout(ok,450))
+   assert.deepEqual(hits,[1,1,0])
+   sockets[1].emit('send_message',{receiverId:3,message:'Private test',id:'demo'})
+   await new Promise(ok=>setTimeout(ok,450))
+   assert.deepEqual(hits,[2,1,0])
+   console.log('Socket group, DM and tenant isolation passed')
+  }finally{for(const s of sockets)s.disconnect();child.kill()}
+ }
+ console.log('Notification, reminders, group privacy and announcements passed')
  console.log('HR workflow tests passed')
  console.log('Onboarding, payroll, attendance, role and document tests passed')
  console.log('Registration and isolation tests passed')

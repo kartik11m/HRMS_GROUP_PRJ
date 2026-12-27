@@ -9,7 +9,7 @@ import {authenticate,authorizeRoles} from '../middleware/auth.middleware.js'
 import {mailer} from '../operations.js'
 import {limit} from './account.js'
 
-const schema=readFileSync(new URL('../ops/schema.sql',import.meta.url),'utf8')
+const schema=readFileSync(new URL('../ops/schema.sql',import.meta.url),'utf8')+readFileSync(new URL('../ops/alerts.sql',import.meta.url),'utf8')
 const router=Router()
 const wrap=fn=>(req,res,next)=>fn(req,res).catch(next)
 const admin=[authenticate,authorizeRoles('Admin')]

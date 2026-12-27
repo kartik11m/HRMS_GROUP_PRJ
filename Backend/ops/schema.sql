@@ -429,3 +429,37 @@ CREATE TABLE IF NOT EXISTS hr_payroll (
  breakdown jsonb NOT NULL, issued_by integer NOT NULL, issued_at timestamptz DEFAULT now(),
  PRIMARY KEY(owner,period)
 );
+
+CREATE TABLE IF NOT EXISTS inbox_items (
+ id serial PRIMARY KEY, owner integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ category text NOT NULL, title text NOT NULL, link text NOT NULL, unique_key text,
+ created timestamptz NOT NULL DEFAULT now(), seen timestamptz, archived boolean DEFAULT false,
+ UNIQUE(owner,unique_key)
+);
+CREATE INDEX IF NOT EXISTS inbox_recent ON inbox_items(owner,id DESC);
+CREATE TABLE IF NOT EXISTS team_notices (
+ id serial PRIMARY KEY, author integer REFERENCES users(id) ON DELETE SET NULL,
+ title text NOT NULL, body text NOT NULL, pinned boolean DEFAULT false, created timestamptz DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS team_rooms (
+ id serial PRIMARY KEY, name text NOT NULL, creator integer REFERENCES users(id) ON DELETE SET NULL,
+ members integer[] NOT NULL, created timestamptz DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS team_posts (
+ id serial PRIMARY KEY, room integer NOT NULL REFERENCES team_rooms(id) ON DELETE CASCADE,
+ author integer REFERENCES users(id) ON DELETE SET NULL, body text NOT NULL,
+ reply integer, created timestamptz DEFAULT now(), edited timestamptz, removed boolean DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS room_recent ON team_posts(room,id DESC);
+CREATE TABLE IF NOT EXISTS team_reactions (
+ post integer REFERENCES team_posts(id) ON DELETE CASCADE, owner integer REFERENCES users(id) ON DELETE CASCADE,
+ reaction text NOT NULL, PRIMARY KEY(post,owner)
+);
+CREATE TABLE IF NOT EXISTS personal_reminders (
+ id serial PRIMARY KEY, owner integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ title text NOT NULL, due timestamptz NOT NULL, sent boolean DEFAULT false
+);
+CREATE TABLE IF NOT EXISTS alert_preferences (
+ owner integer PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, zone text NOT NULL DEFAULT 'UTC',
+ muted boolean NOT NULL DEFAULT false
+);

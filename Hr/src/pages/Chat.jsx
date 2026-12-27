@@ -585,7 +585,7 @@ const Chat = () => {
       <div className={`${chatListOpen ? 'flex' : 'hidden'} md:flex flex-col w-full md:w-80 border-r border-gray-200 dark:border-[#1F2429] h-full`}>
         {/* Header */}
         <div className="p-5 border-b border-gray-200 dark:border-[#1F2429] flex items-center justify-between shrink-0">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">Messages</h2>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">Messages</h2><Link className="dc-chip" to="/groups">Groups →</Link>
           
         </div>
 

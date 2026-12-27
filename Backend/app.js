@@ -1,4 +1,4 @@
-import {routeTenant,byEmail,initDirectory} from './db/tenant.js'
+import {routeTenant,byEmail,initDirectory,tenant} from './db/tenant.js'
 import enrollment from './routes/enrollment.js'
 import {validate,observe,mailer,mailEnabled} from './operations.js'
 import {bindOrganization} from './db/db.js'
@@ -62,6 +62,13 @@ app.use((req, res, next) => {
 });
 import planner from './routes/planner.js';
 app.use('/api',routeTenant)
+app.use(['/api/tasks','/api/appreciations','/api/workspace/hr','/api/workspace/people/documents','/api/messages'],(req,res,next)=>{
+ const room=tenant()
+ if(['POST','PATCH','PUT','DELETE'].includes(req.method))res.once('finish',()=>{
+  if(req.user&&res.statusCode<300)global.dayflowSignal?.(room)
+ })
+ next()
+})
 app.use('/api/planner', express.json({limit:'2mb'}), planner);
 app.use(express.json());
 app.use(['/api/users/login','/api/users/signup','/api/users/upload-profile'],limit)

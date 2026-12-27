@@ -56,7 +56,7 @@ export async function initDirectory(){
  `.replace("encode(gen_random_bytes(16),'hex')","replace(gen_random_uuid()::text,'-','')"))
 
  // Install the same additive tables for workspaces created before this release.
- const ddl=readFileSync(new URL('../ops/schema.sql',import.meta.url),'utf8').split('-- Workspace onboarding')[1]
+ const ddl=readFileSync(new URL('../ops/schema.sql',import.meta.url),'utf8').split('-- Workspace onboarding')[1]+readFileSync(new URL('../ops/alerts.sql',import.meta.url),'utf8')
  const {rows}=await rootPool.query('SELECT workspace FROM public.workspaces')
  for(const {workspace} of rows)await scoped(workspace,()=>pool.query(ddl))
 }

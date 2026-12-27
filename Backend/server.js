@@ -1,3 +1,4 @@
+import {startReminders,signal} from './routes/reminders.js'
 import {tenant,scoped,tokenScope} from './db/tenant.js'
 import { migrateWorkspace } from './db/workspace.js'
 import http from "http"; // server configuration
@@ -46,6 +47,10 @@ function usersOnline(){
  return presence.get(tenant())
 }
 Object.defineProperty(global,'onlineUsers',{get:usersOnline})
+global.dayflowSignal=(room,ids)=>{
+ if(ids?.length===0)return
+ io.to(ids?ids.map(id=>room+':inbox:'+id):room).emit('inbox:refresh')
+}
 global.io={emit:(...args)=>io.to(tenant()).emit(...args)}
 import pool from './db/db.js';
 io.use(async (socket,next)=>{
@@ -62,6 +67,7 @@ io.on("connection", (socket) => {
     const owner=socket.data.userId
     const room=socket.data.org
     socket.join(room)
+    socket.join(room+':inbox:'+owner)
     const onlineUsers=scoped(room,usersOnline)
     const listen=(event,fn)=>socket.on(event,(...args)=>scoped(room,()=>fn(...args)))
     const check=setInterval(()=>{
@@ -164,6 +170,7 @@ io.on("connection", (socket) => {
             if (data.senderId && data.receiverId) {
                 const savedMsg = await createMessage(data.senderId, data.receiverId, data.message);
                 // Normalize created_at to ISO (UTC) so clients can reliably convert to local time
+                signal([Number(data.receiverId)])
                 const createdAtIso = savedMsg.created_at ? new Date(savedMsg.created_at).toISOString() : new Date().toISOString();
                 // Ack to Sender with Real ID and ISO timestamp
                 socket.emit("message_sent", { tempId: data.id, id: savedMsg.id, created_at: createdAtIso });
@@ -187,6 +194,7 @@ io.on("connection", (socket) => {
         listen('message_'+status,async data=>{
             try {
                 const result=await pool.query("UPDATE messages SET status=$1 WHERE id=$2 AND receiver_id=$3 AND status!='read' RETURNING sender_id",[status,data.messageId,owner])
+                if(status==='read'&&result.rowCount)signal([owner])
                 const target=onlineUsers.get(String(result.rows[0]?.sender_id))
                 if(target)io.to(target).emit("message_status_update",{id:data.messageId,status})
             }catch(err){console.warn("Receipt update failed",err.message)}
@@ -386,6 +394,7 @@ server.on('error', (err) => {
     console.error('Server error:', err);
 });
 if(process.env.MIGRATE_ONLY==='1'){await pool.end();process.exit(0)}
+startReminders()
 startServer().catch(err => {
     console.error('Failed to start server', err);
     process.exit(1);
