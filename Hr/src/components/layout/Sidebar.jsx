@@ -1,3 +1,5 @@
+import {api} from '../../services/api'
+import {Moon,Sun} from 'lucide-react'
 import { createElement, useEffect, useState, useRef } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import { CalendarDays, LayoutGrid, MessageSquare, Users, Newspaper, Award, BriefcaseBusiness, CircleCheck, User, Settings, LogOut, Menu, X, Search, Sunrise, Gift } from 'lucide-react'
@@ -8,6 +10,20 @@ export default function Sidebar(){
  const [user,update]=useState(()=>JSON.parse(localStorage.getItem('user')||'{}'))
  const [count,setCount]=useState(0)
  const [query,search]=useState('')
+ const [dark,theme]=useState(()=>localStorage.theme==='dark')
+ const [results,found]=useState([])
+ useEffect(()=>{
+  const c=new AbortController()
+  found([])
+  if(!query.trim())return
+  const timer=setTimeout(()=>api('workspace/people/search?q='+encodeURIComponent(query),{signal:c.signal}).then(found).catch(()=>{}),220)
+  return ()=>{clearTimeout(timer);c.abort()}
+ },[query])
+ function toggle(){
+  document.documentElement.classList.toggle('dark',!dark)
+  localStorage.theme=dark?'light':'dark'
+  theme(!dark)
+ }
  const drawer=useRef(null)
  const {pathname}=useLocation()
  const links=[
@@ -47,18 +63,21 @@ export default function Sidebar(){
     <NavLink key={path} to={'/'+path} end={path==='profile'&&pathname==='/profile/tasks'} onClick={()=>drawer.current.close()}>
       {createElement(Icon,{size:18})}{label}{label==='Assigned tasks'&&count>0&&<small>{count}</small>}
     </NavLink>)}
+    <button onClick={toggle}>{dark?<Sun size={18}/>:<Moon size={18}/>}{dark?"Light mode":"Dark mode"}</button>
     <button onClick={logout}><LogOut size={18}/>Sign out</button>
   </nav>
  }
  return <>
   <aside className="rail">{brand}
-    <button className="find" onClick={()=>drawer.current.showModal()}><Search size={16}/>Find a page <kbd>Ctrl K</kbd></button>
+    <button className="find" onClick={()=>drawer.current.showModal()}><Search size={16}/>Search Dayflow <kbd>Ctrl K</kbd></button>
     {menu()}
     <Link className="identity" to="/profile"><strong>{user.fullname?.charAt(0)}</strong><span>{user.fullname}<small>{user.job_title||user.role}</small></span></Link>
   </aside>
   <div className="mobile-bar">{brand}<button aria-label="Open navigation" onClick={()=>drawer.current.showModal()}><Menu/></button></div>
   <dialog className="jump" ref={drawer} onClose={()=>search('')}>
-    <div><input aria-label="Find a page" autoFocus value={query} placeholder="Find a page" onChange={e=>search(e.target.value)}/><button aria-label="Close" onClick={()=>drawer.current.close()}><X/></button></div>
+    <div><input aria-label="Search Dayflow" autoFocus value={query} placeholder="Search Dayflow" onChange={e=>search(e.target.value)}/><button aria-label="Close" onClick={()=>drawer.current.close()}><X/></button></div>
+    {results.length>0&&<nav>{results.map(r=><Link key={r.kind+r.id} onClick={()=>drawer.current.close()} to={r.kind==='Person'?'/profile/'+r.id:'/dashboard?task='+r.id}>{r.label}<small>{r.kind}</small></Link>)}</nav>}
+    {query&&!results.length&&!links.some(([label])=>label.toLowerCase().includes(query.toLowerCase()))&&<p>No matches found</p>}
     {menu(query)}
   </dialog>
  </>

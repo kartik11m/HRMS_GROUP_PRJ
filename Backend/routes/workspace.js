@@ -1,3 +1,4 @@
+import people from './people.js'
 import { Router } from 'express'
 import pool from '../db/db.js'
 import {authenticate,authorizeRoles} from '../middleware/auth.middleware.js'
@@ -7,6 +8,7 @@ const admin=authorizeRoles('Admin')
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next)
 router.use(authenticate,(req,res,next)=>{res.set('Cache-Control','no-store');next()})
 
+router.use('/people',people)
 router.get('/me',(req,res)=>{
   const {id,fullname,email,department,role,profile_picture,job_title,verified_at,points,manager_id}=req.user
   res.json({id,fullname,email,department,role,profile_picture,job_title,verified_at,points,manager_id})

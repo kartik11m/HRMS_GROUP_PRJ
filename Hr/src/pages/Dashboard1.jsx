@@ -1,11 +1,17 @@
+import WorkspacePulse from './WorkspacePulse'
 import {useState,useEffect,lazy,Suspense} from 'react'
-import {Link} from 'react-router-dom'
+import {Link,useSearchParams} from 'react-router-dom'
 import {api} from '../services/api'
 const Company=lazy(()=>import('./Company'))
 const keys=['tasks','agenda','team','recognition','analytics']
 export default function Dashboard(){
  const [data,set]=useState(null),[msg,notify]=useState(''),[rev,refresh]=useState(0)
- const date=new Date().toLocaleDateString('sv-SE')
+ const [params]=useSearchParams()
+ const [date,day]=useState(()=>new Date().toLocaleDateString('sv-SE'))
+ useEffect(()=>{
+  const timer=setInterval(()=>day(new Date().toLocaleDateString('sv-SE')),60000)
+  return ()=>clearInterval(timer)
+ },[])
  useEffect(()=>{
   const c=new AbortController()
   api('workspace/today?date='+date,{signal:c.signal}).then(set).catch(e=>{if(!c.signal.aborted)notify(e.message)})
@@ -15,8 +21,9 @@ export default function Dashboard(){
   try{await api(path,{method,body});notify('');refresh(n=>n+1);window.dispatchEvent(new Event('tasks-updated'));return true}
   catch(e){notify(e.message)}
  }
- if(!data)return <p role="status">{msg||'Loading workspace…'}</p>
+ if(!data)return msg?<p role="alert">{msg} <button onClick={()=>refresh(v=>v+1)}>Retry</button></p>:<div className="pulse-loading" role="status" aria-label="Loading dashboard"/>
  const me=JSON.parse(localStorage.user),admin=data.role==='Admin',lead=data.role==='Manager'
+ const selected=data.tasks.find(t=>String(t.id)===params.get('task'))
  const pending=data.tasks.filter(t=>t.status!=='completed')
  const schedule=[...data.meetings,...data.personal.filter(i=>i.time)].sort((a,b)=>(a.time||'').localeCompare(b.time))
  const {order=keys,hidden=[]}=data.dashboard
@@ -34,6 +41,10 @@ export default function Dashboard(){
  analytics:admin&&<Suspense fallback="Loading analytics…"><Company/></Suspense>
  }
  return <>
+ {params.has('task')&&<section className="df-card mb-4"><h2>{selected?.title||'Task unavailable'}</h2>
+ {selected&&<p>{selected.assignee} · {selected.status} · {selected.due_date||'No deadline'}</p>}
+ <Link to="/dashboard" replace>Clear search result</Link></section>}
+ <WorkspacePulse data={data} date={date} refresh={()=>refresh(v=>v+1)}/>
  <details className="df-options"><summary>Customize dashboard</summary>
  {order.filter(k=>panels[k]).map(k=><div className="line-item" key={k}><span>{k}</span>
  <button onClick={()=>act('workspace/preferences',{order:[k,...order.filter(x=>x!==k)],hidden})}>Move first</button>

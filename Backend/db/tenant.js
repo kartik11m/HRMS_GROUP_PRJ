@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import {AsyncLocalStorage} from 'node:async_hooks'
 import jwt from 'jsonwebtoken'
 import {createHash} from 'node:crypto'
@@ -53,4 +54,9 @@ export async function initDirectory(){
  INSERT INTO public.member_directory SELECT lower(email),'public' FROM public.users ON CONFLICT DO NOTHING;
  INSERT INTO public.workspaces VALUES('public','Dayflow',encode(gen_random_bytes(16),'hex')) ON CONFLICT DO NOTHING;
  `.replace("encode(gen_random_bytes(16),'hex')","replace(gen_random_uuid()::text,'-','')"))
+
+ // Install the same additive tables for workspaces created before this release.
+ const ddl=readFileSync(new URL('../ops/schema.sql',import.meta.url),'utf8').split('-- Workspace onboarding')[1]
+ const {rows}=await rootPool.query('SELECT workspace FROM public.workspaces')
+ for(const {workspace} of rows)await scoped(workspace,()=>pool.query(ddl))
 }

@@ -386,3 +386,21 @@ CREATE TABLE IF NOT EXISTS dashboard_stats (
       job_applied INTEGER DEFAULT 0,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
+-- Workspace onboarding
+CREATE TABLE IF NOT EXISTS organization_setup (
+ singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+ departments text[] NOT NULL, titles text[] NOT NULL, currency text NOT NULL
+);
+CREATE TABLE IF NOT EXISTS member_setup (
+ owner integer PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ leave_days numeric(6,1), acknowledged boolean NOT NULL DEFAULT false
+);
+CREATE TABLE IF NOT EXISTS day_attendance (
+ owner integer REFERENCES users(id) ON DELETE CASCADE, workday date NOT NULL,
+ arrival timestamptz NOT NULL DEFAULT now(), departure timestamptz, PRIMARY KEY(owner,workday)
+);
+CREATE TABLE IF NOT EXISTS personnel_documents (
+ id serial PRIMARY KEY, owner integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ kind text NOT NULL, period text NOT NULL, amount numeric(14,2), currency text,
+ content bytea NOT NULL, uploaded timestamptz NOT NULL DEFAULT now(), UNIQUE(owner,kind,period)
+);

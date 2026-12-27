@@ -9,7 +9,7 @@ export default function Access(){
   const {role,manager}=Object.fromEntries(new FormData(e.currentTarget))
   try{await api('workspace/access/'+id,{method:'PUT',body:{role,manager:role==='Employee'&&manager?Number(manager):null}});notify('Saved. This member must sign in again.');load()}catch(err){notify(err.message)}
  }
- return <div className="df-inner"><Invitations/><section className="df-card"><h2>Roles and reporting lines</h2>
+ return <div className="df-inner"><Invitations/><BulkInvite/><section className="df-card"><h2>Roles and reporting lines</h2>
  <p>Managers assign work to direct reports. Administrators manage hiring and access.</p>
  <p role="status">{msg}</p>
  {data?.members.map(m=><form key={m.id+m.role+String(m.manager_id)} className="line-item" onSubmit={e=>save(e,m.id)}>
@@ -56,6 +56,38 @@ function Invitations(){
     <button onClick={rotate}>Replace code</button>
    </div>
   </>}
+  <p role="status">{status}</p>
+ </section>
+}
+
+function BulkInvite(){
+ const [emails,preview]=useState([]),[status,say]=useState(''),[busy,wait]=useState(false)
+ async function read(file){
+  preview([]);say('')
+  if(!file)return
+  if(file.size>32768)return say('Choose a CSV smaller than 32 KB.')
+  const rows=(await file.text()).trim().split(/\r?\n/).map(v=>v.trim().replace(/^"|"$/g,'').toLowerCase()).filter(Boolean)
+  if(rows.shift()!=='email'||!rows.length||rows.length>20||rows.some(v=>!(/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/).test(v)))return say('Use one column named email with 1 to 20 valid addresses.')
+  preview([...new Set(rows)])
+ }
+ async function send(){
+  wait(true)
+  const failed=[]
+  for(const [index,email] of emails.entries()){
+   say('Sending '+(index+1)+' of '+emails.length)
+   try{await api('enroll/invite',{method:'POST',body:{email}})}
+   catch{failed.push(email)}
+  }
+  say((emails.length-failed.length)+' sent. '+(failed.length?'Unsent addresses remain below. Try again later.':'Employees appear after verification.'))
+  preview(failed);wait(false)
+ }
+ return <section className="df-card">
+  <h2>Import employees</h2>
+  <p>Upload one email column, up to 20 rows. Review the list before sending invitations. Each person chooses their own password.</p>
+  <a download="employees.csv" href="data:text/csv;charset=utf-8,email%0A">Download CSV template</a>
+  <input className="block" aria-label="Employee CSV" type="file" disabled={busy} accept=".csv,text/csv" onChange={e=>read(e.target.files[0])}/>
+  {emails.length>0&&<><ul style={{overflowWrap:'anywhere'}}>{emails.map(email=><li key={email}>{email}</li>)}</ul>
+  <button disabled={busy} onClick={send}>Send {emails.length} invitations</button></>}
   <p role="status">{status}</p>
  </section>
 }
