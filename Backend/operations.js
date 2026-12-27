@@ -7,12 +7,18 @@ export function mailer(){
   const headers={'api-key':process.env.BREVO_API_KEY,'Content-Type':'application/json'}
   async function brevo(path,body){
    const response=await fetch('https://api.brevo.com/v3/'+path,{headers,method:body?'POST':'GET',body:JSON.stringify(body),signal:AbortSignal.timeout(15000)})
-   if(!response.ok)throw Error('Brevo HTTP '+response.status)
+   if(!response.ok){
+    const reason=await response.json().catch(()=>({}))
+    const category=/IP address|unrecognised IP|unauthorized IP/i.test(reason.message||'')?'IP rejected':String(reason.code||'unknown').replace(/[^a-z_]/gi,'').slice(0,40)
+    throw Object.assign(Error('Brevo HTTP '+response.status+' '+category),{statusCode:response.status})
+   }
    return response.json()
   }
   return {
    async verify(){
-    const {senders}=await brevo('senders')
+    const result=await brevo('senders').catch(err=>{if(err.statusCode!==403)throw err;console.warn('Sender listing unavailable:',err.message);return null})
+    if(!result)return
+    const {senders}=result
     if(!senders.some(s=>s.email.toLowerCase()===process.env.SMTP_FROM?.toLowerCase()&&s.active))throw Error('Verify SMTP_FROM in Brevo')
    },
    sendMail({to,subject,text,replyTo}){
@@ -50,4 +56,5 @@ export function observe(app){
   next()
  })
 }
+
 
