@@ -1,3 +1,4 @@
+import {tenant} from '../db/tenant.js'
 import jwt from "jsonwebtoken";
 import { isTokenBlacklisted } from "../models/blacklistedTokens.js";
 import { findUserById } from "../models/user.model.js";
@@ -25,6 +26,7 @@ export const authenticate = async (req, res, next) => {
     // Verify token
     const decoded = jwt.verify(token, process.env.JWT_SECRET,{audience:process.env.ORG_ID||'local'});
 
+    if((decoded.tenant||'public')!==tenant())return res.status(401).json({message:'Invalid workspace'})
     // Fetch user from database
     const user = await findUserById(decoded.id);
     if (!user) return res.status(401).json({ message: "User not found" });

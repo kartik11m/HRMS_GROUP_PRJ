@@ -17,7 +17,40 @@ export async function bindOrganization(){
  await pool.query('INSERT INTO dayflow_identity VALUES(true,$1) ON CONFLICT DO NOTHING',[process.env.ORG_ID])
  if((await pool.query('SELECT org FROM dayflow_identity')).rows[0].org!==process.env.ORG_ID)throw Error('Database belongs to another organization')
 }
-export default pool
+import {tenant} from './tenant.js'
+export {pool as rootPool}
+// SET LOCAL is transaction-scoped, including when Neon reuses a pooled connection.
+async function connect(){
+ const name=tenant()
+ const client=await pool.connect()
+ if(name==='public')return client
+ return {
+  release:(...args)=>client.release(...args),
+  async query(sql,...args){
+   if(/^BEGIN\b/i.test(sql)){
+    const result=await client.query(sql,...args)
+    await client.query('SET LOCAL search_path TO "'+name+'"')
+    return result
+   }
+   return client.query(sql,...args)
+  }
+ }
+}
+export default {
+ connect,end:()=>pool.end(),
+ async query(...args){
+  if(tenant()==='public')return pool.query(...args)
+  const db=await connect()
+  try{
+   await db.query('BEGIN')
+   const result=await db.query(...args)
+   await db.query('COMMIT')
+   return result
+  }catch(e){await db.query('ROLLBACK');throw e}
+  finally{db.release()}
+ }
+}
+
 
 
 

@@ -1,3 +1,5 @@
+import {routeTenant,byEmail,initDirectory} from './db/tenant.js'
+import enrollment from './routes/enrollment.js'
 import {validate,observe,mailer,mailEnabled} from './operations.js'
 import {bindOrganization} from './db/db.js'
 import express from "express";
@@ -23,7 +25,7 @@ validate(process.env)
 await bindOrganization()
 const app = express()
 observe(app)
-app.get('/api/organization',(req,res)=>res.json({name:process.env.ORG_NAME||process.env.ORG_ID||'Dayflow',signup:process.env.NODE_ENV!=='production'}))
+app.get('/api/organization',(req,res)=>res.json({name:process.env.ORG_NAME||process.env.ORG_ID||'Dayflow',signup:true}))
 app.disable('x-powered-by')
 if(!process.env.JWT_SECRET){
   if(process.env.NODE_ENV==='production')throw Error('JWT_SECRET required')
@@ -59,9 +61,13 @@ app.use((req, res, next) => {
   next();
 });
 import planner from './routes/planner.js';
+app.use('/api',routeTenant)
 app.use('/api/planner', express.json({limit:'2mb'}), planner);
 app.use(express.json());
 app.use(['/api/users/login','/api/users/signup','/api/users/upload-profile'],limit)
+app.use('/api/users/login',byEmail)
+app.use('/api/account/request/reset',byEmail)
+app.use('/api/enroll',enrollment)
 app.use('/api/account',account)
 app.use('/api/workspace',workspace)
 app.use('/api', (req,res,next)=>{
@@ -77,6 +83,7 @@ if(process.env.AUTO_MIGRATE!=='false'){
 await createUserTable()
 await initDb();
 }
+await initDirectory()
 app.use("/api/lms", lmsRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/appreciations", authenticate, appreciationRoutes);

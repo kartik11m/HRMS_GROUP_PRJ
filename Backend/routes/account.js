@@ -1,3 +1,5 @@
+import {tenant,scoped} from '../db/tenant.js'
+import {rootPool} from '../db/db.js'
 import {Router} from 'express'
 import {randomBytes,createHash} from 'node:crypto'
 import {mkdir,writeFile} from 'node:fs/promises'
@@ -21,6 +23,7 @@ async function send(user,purpose){
   await pool.query(`INSERT INTO account_links(owner,purpose,digest,expires_at)
     VALUES($1,$2,$3,NOW()+interval '20 minutes')
     ON CONFLICT(owner,purpose) DO UPDATE SET digest=excluded.digest,expires_at=excluded.expires_at`,[user.id,purpose,digest(token)])
+  await rootPool.query('INSERT INTO public.reset_routes VALUES($1,$2)',[digest(token),tenant()])
   const url=process.env.FRONTEND_ORIGIN+'/account/'+purpose+'#'+token
   const subject=purpose==='verify'?'Verify your Dayflow email':'Reset your Dayflow password'
   if(process.env.LOCAL_MAIL==='1'&&process.env.NODE_ENV==='development'){
@@ -51,6 +54,11 @@ router.post('/request/:purpose',(req,res,next)=>{
   }
 })
 router.post('/complete/:purpose',async(req,res,next)=>{
+ try{
+ const {rows}=await rootPool.query('SELECT workspace FROM public.reset_routes WHERE digest=$1',[digest(String(req.body.token))])
+ scoped(rows[0]?.workspace||'public',next)
+ }catch(e){next(e)}
+},async(req,res,next)=>{
   const {token,password}=req.body
   const {purpose}=req.params
   if(!['verify','reset'].includes(purpose)||typeof token!=='string'||token.length!==64)return res.sendStatus(400)

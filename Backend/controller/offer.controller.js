@@ -1,3 +1,4 @@
+import {tenant} from '../db/tenant.js'
 import pool from "../db/db.js";
 import { generateOfferPDF } from "../utils/generateOfferPdf.js";
 import path from "path";
@@ -56,7 +57,7 @@ export const downloadOfferLetter = async (req, res) => {
     const { id } = req.params;
     if (!/^\d+$/.test(id)) return res.sendStatus(400);
 
-    const pdfPath = path.join(process.env.OFFER_DIR||path.join(process.cwd(), "offers"), `offer_${id}.pdf`);
+    const pdfPath = path.join(process.env.OFFER_DIR||path.join(process.cwd(), "offers"), `${tenant()==="public"?"":tenant()+"_"}offer_${id}.pdf`);
     
 
     if (!fs.existsSync(pdfPath)) {

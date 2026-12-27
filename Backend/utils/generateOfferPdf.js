@@ -1,3 +1,4 @@
+import {tenant} from '../db/tenant.js'
 import PDFDocument from "pdfkit";
 import fs from "fs";
 import path from "path";
@@ -16,7 +17,7 @@ export const generateOfferPDF = async ({
         fs.mkdirSync(offersDir);
       }
 
-      const filePath = path.join(offersDir, `offer_${offer_id}.pdf`);
+      const filePath = path.join(offersDir, `${tenant()==="public"?"":tenant()+"_"}offer_${offer_id}.pdf`);
       const doc = new PDFDocument({ margin: 50 });
 
       const stream = fs.createWriteStream(filePath);

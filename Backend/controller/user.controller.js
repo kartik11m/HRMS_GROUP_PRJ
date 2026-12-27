@@ -1,3 +1,4 @@
+import {tenant} from '../db/tenant.js'
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { findUserByEmail, findUserById, getAllUsers as getAllUsersModel, archiveUserById, getArchivedUsers } from "../models/user.model.js";
@@ -87,7 +88,7 @@ export const login = async (req, res) => {
         if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
 
         const token = jwt.sign(
-            { id: user.id, role: user.role, version:user.session_version },
+            { id: user.id, role: user.role, tenant:tenant(), version:user.session_version },
             process.env.JWT_SECRET,
             { expiresIn: "12h", audience:process.env.ORG_ID||'local', jwtid: crypto.randomUUID() }
         );

@@ -14,7 +14,7 @@ const router = express.Router();
 router.post("/", authenticate, authorizeRoles("Admin"), addJob);
 
 // Get all jobs
-router.get("/", fetchJobs);
+router.get("/", authenticate, fetchJobs);
 
 // Delete job by ID
 router.delete("/:id", authenticate, authorizeRoles("Admin"), deleteJob);

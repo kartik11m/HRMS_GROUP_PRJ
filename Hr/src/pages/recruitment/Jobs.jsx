@@ -27,7 +27,7 @@ export default function Jobs() {
 
   const fetchJobs = async (opts = {}) => {
     try {
-      const res = await axios.get(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/jobs`, { params: opts });
+      const res = await axios.get(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/jobs`, { params:opts,headers:{Authorization:"Bearer "+localStorage.token} });
       setJobs(res.data);
     } catch (err) {
       console.error(err);

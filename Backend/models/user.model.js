@@ -110,7 +110,7 @@ export const updateUserProfile = async (id, fullname, email, designation, profil
 }
 
 export const findUserByEmail = async (email) => {
-  const query = "SELECT * FROM users WHERE email = $1";
+  const query = "SELECT * FROM users WHERE lower(email) = lower($1)";
   const { rows } = await pool.query(query, [email]);
   return rows[0];
 };

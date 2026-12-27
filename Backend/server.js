@@ -1,3 +1,4 @@
+import {tenant,scoped,tokenScope} from './db/tenant.js'
 import { migrateWorkspace } from './db/workspace.js'
 import http from "http"; // server configuration
 import app from "./app.js";
@@ -39,25 +40,33 @@ const io = new Server(server, {
     },
 });
 // Expose on global so other modules (controllers) can emit events without circular imports
-global.io = io;
-const onlineUsers = new Map(); // Store online users: userId -> socketId
-// Also expose onlineUsers map so controllers can read it when deriving status
-global.onlineUsers = onlineUsers;
+const presence=new Map()
+function usersOnline(){
+ if(!presence.has(tenant()))presence.set(tenant(),new Map())
+ return presence.get(tenant())
+}
+Object.defineProperty(global,'onlineUsers',{get:usersOnline})
+global.io={emit:(...args)=>io.to(tenant()).emit(...args)}
 import pool from './db/db.js';
 io.use(async (socket,next)=>{
     const req={header:()=> 'Bearer '+socket.handshake.auth.token}
     const res={status:()=>({json:()=>next(new Error('Sign in required'))})}
-    await authMiddleware(req,res,()=>{
+    try{socket.data.org=tokenScope(socket.handshake.auth.token)}catch{return next(Error('Sign in required'))}
+    await scoped(socket.data.org,()=>authMiddleware(req,res,()=>{
         socket.data.userId=req.user.id
         socket.data.version=req.user.session_version
         next()
-    })
+    }))
 })
 io.on("connection", (socket) => {
     const owner=socket.data.userId
+    const room=socket.data.org
+    socket.join(room)
+    const onlineUsers=scoped(room,usersOnline)
+    const listen=(event,fn)=>socket.on(event,(...args)=>scoped(room,()=>fn(...args)))
     const check=setInterval(()=>{
         const req={header:()=> 'Bearer '+socket.handshake.auth.token}
-        authMiddleware(req,{status:()=>({json:()=>socket.disconnect(true)})},()=>{})
+        scoped(room,()=>authMiddleware(req,{status:()=>({json:()=>socket.disconnect(true)})},()=>{}))
     },30000)
     socket.once('disconnect',()=>clearInterval(check))
     socket.use(([event,data],next)=>{
@@ -66,10 +75,10 @@ io.on("connection", (socket) => {
     })
     console.log(`User Connected: ${socket.id}`);
     // Handle user login/online status
-    socket.on("user_connected", async (userId) => {
+    listen("user_connected", async (userId) => {
         const idStr = String(userId); // Force string for consistency
         onlineUsers.set(idStr, socket.id);
-        io.emit("online_users", Array.from(onlineUsers.keys()));
+        io.to(room).emit("online_users", Array.from(onlineUsers.keys()));
         // Update DB last_activity and check user status so we don't mark resigned users active
         try {
             await pool.query('UPDATE users SET last_activity = NOW() WHERE id = $1', [idStr]);
@@ -80,32 +89,32 @@ io.on("connection", (socket) => {
             if (status === 'RESIGNED') {
                 // If user is resigned, ensure they're not listed as online and broadcast resigned
                 onlineUsers.delete(idStr);
-                io.emit("online_users", Array.from(onlineUsers.keys()));
+                io.to(room).emit("online_users", Array.from(onlineUsers.keys()));
                 const resignedAtIso = row.resigned_at ? new Date(row.resigned_at).toISOString() : null;
-                io.emit('presence:update', { userId: idStr, status: 'RESIGNED', last_activity: resignedAtIso });
+                io.to(room).emit('presence:update', { userId: idStr, status: 'RESIGNED', last_activity: resignedAtIso });
                 if (process.env.NODE_ENV !== 'test') console.log(`User ${idStr} attempted connect but is resigned.`);
             } else {
-                io.emit('presence:update', { userId: idStr, status: 'ACTIVE', last_activity: last });
+                io.to(room).emit('presence:update', { userId: idStr, status: 'ACTIVE', last_activity: last });
                 if (process.env.NODE_ENV !== 'test') console.log(`User ${idStr} is online. Total online: ${onlineUsers.size}`);
             }
         } catch (err) {
             console.warn('Failed to update last_activity on connect', err);
-            io.emit('presence:update', { userId: idStr, status: 'ACTIVE', last_activity: new Date().toISOString() });
+            io.to(room).emit('presence:update', { userId: idStr, status: 'ACTIVE', last_activity: new Date().toISOString() });
         }
     });
     // Handle idle notification (client became idle)
-    socket.on('user_idle', (userId) => {
+    listen('user_idle', (userId) => {
         try {
             const idStr = String(userId);
             // Broadcast IDLE state immediately; don't update DB so last_activity remains last active time
-            io.emit('presence:update', { userId: idStr, status: 'IDLE', last_activity: null });
+            io.to(room).emit('presence:update', { userId: idStr, status: 'IDLE', last_activity: null });
             if (process.env.NODE_ENV !== 'test') console.log(`User ${idStr} is idle.`);
         } catch (e) {
             console.warn('Error handling user_idle', e);
         }
     });
     // Handle client reporting it became active again (e.g., user moved mouse)
-    socket.on('user_active', async (userId) => {
+    listen('user_active', async (userId) => {
         try {
             const idStr = String(userId);
                 // ensure they are marked online and update DB if not resigned
@@ -114,19 +123,19 @@ io.on("connection", (socket) => {
             if (status === 'RESIGNED') {
                 // If resigned, remove from online users map and broadcast resigned
                 onlineUsers.delete(idStr);
-                io.emit("online_users", Array.from(onlineUsers.keys()));
+                io.to(room).emit("online_users", Array.from(onlineUsers.keys()));
                 const { rows: r } = await pool.query('SELECT resigned_at FROM users WHERE id = $1', [idStr]);
                 const resignedAtIso = r[0] && r[0].resigned_at ? new Date(r[0].resigned_at).toISOString() : null;
-                io.emit('presence:update', { userId: idStr, status: 'RESIGNED', last_activity: resignedAtIso });
+                io.to(room).emit('presence:update', { userId: idStr, status: 'RESIGNED', last_activity: resignedAtIso });
                 if (process.env.NODE_ENV !== 'test') console.log(`User ${idStr} attempted to become active but is resigned.`);
             } else {
                 onlineUsers.set(idStr, socket.id);
-                io.emit("online_users", Array.from(onlineUsers.keys()));
+                io.to(room).emit("online_users", Array.from(onlineUsers.keys()));
                 // Update DB last_activity to NOW to reflect immediate activity
                 await pool.query('UPDATE users SET last_activity = NOW() WHERE id = $1', [idStr]);
                 const { rows } = await pool.query('SELECT last_activity FROM users WHERE id = $1', [idStr]);
                 const last = rows[0] && rows[0].last_activity ? new Date(rows[0].last_activity).toISOString() : new Date().toISOString();
-                io.emit('presence:update', { userId: idStr, status: 'ACTIVE', last_activity: last });
+                io.to(room).emit('presence:update', { userId: idStr, status: 'ACTIVE', last_activity: last });
                 if (process.env.NODE_ENV !== 'test') console.log(`User ${idStr} became active (user_active).`);
             }
         } catch (err) {
@@ -134,19 +143,19 @@ io.on("connection", (socket) => {
         }
     });
     // Handle disconnects and mark users offline immediately
-    socket.on('disconnect', () => {
+    listen('disconnect', () => {
         // Find any userIds mapped to this socket and remove them
         for (const [uid, sid] of onlineUsers.entries()) {
             if (sid === socket.id) {
                 onlineUsers.delete(uid);
-                io.emit("online_users", Array.from(onlineUsers.keys()));
-                io.emit('presence:update', { userId: uid, status: 'INACTIVE', last_activity: null });
+                io.to(room).emit("online_users", Array.from(onlineUsers.keys()));
+                io.to(room).emit('presence:update', { userId: uid, status: 'INACTIVE', last_activity: null });
                 if (process.env.NODE_ENV !== 'test') console.log(`User ${uid} disconnected. Total online: ${onlineUsers.size}`);
             }
         }
     });
     // Handle sending messages
-    socket.on("send_message", async (data) => {
+    listen("send_message", async (data) => {
         if(!data || typeof data.message!=='string'||!data.message.trim()||!data.receiverId)return
         data.senderId=owner
         // Data expected: { senderId, receiverId, message, room, id (tempId) }
@@ -175,7 +184,7 @@ io.on("connection", (socket) => {
         }
     });
     for (const status of ['read','delivered']) {
-        socket.on('message_'+status,async data=>{
+        listen('message_'+status,async data=>{
             try {
                 const result=await pool.query("UPDATE messages SET status=$1 WHERE id=$2 AND receiver_id=$3 AND status!='read' RETURNING sender_id",[status,data.messageId,owner])
                 const target=onlineUsers.get(String(result.rows[0]?.sender_id))
@@ -183,13 +192,13 @@ io.on("connection", (socket) => {
             }catch(err){console.warn("Receipt update failed",err.message)}
         })
     }
-    socket.on("disconnect", () => {
+    listen("disconnect", () => {
         console.log("User Disconnected", socket.id);
         // Remove user from onlineUsers map efficiently
         for (const [userId, socketId] of onlineUsers.entries()) {
             if (socketId === socket.id) {
                 onlineUsers.delete(userId);
-                io.emit("online_users", Array.from(onlineUsers.keys()));
+                io.to(room).emit("online_users", Array.from(onlineUsers.keys()));
                 console.log(`User ${userId} went offline.`);
                 break;
             }
@@ -227,7 +236,7 @@ app.put("/api/messages/:id", authMiddleware, async (req, res) => {
         const { editMessage } = await import('./models/message.model.js');
         const updated = await editMessage(id, message, req.user.id);
         if(!updated)return res.sendStatus(404);
-        const target=onlineUsers.get(String(updated.receiver_id))
+        const target=usersOnline().get(String(updated.receiver_id))
         if(target)io.to(target).emit('message_updated',{id:updated.id,text:updated.message})
         res.json(updated);
     } catch (err) {
@@ -241,7 +250,7 @@ app.delete("/api/messages/:id", authMiddleware, async (req, res) => {
         const { deleteMessage } = await import('./models/message.model.js');
         const deleted = await deleteMessage(id, req.user.id);
         if(!deleted)return res.sendStatus(404);
-        const target=onlineUsers.get(String(deleted.receiver_id))
+        const target=usersOnline().get(String(deleted.receiver_id))
         if(target)io.to(target).emit('message_deleted',{id:deleted.id})
         res.json(deleted);
     } catch (err) {

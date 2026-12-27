@@ -1,247 +1,68 @@
-import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import {useEffect,useState} from 'react'
+import {Link} from 'react-router-dom'
+import {apiBase} from '../services/api'
+import Valley from './Valley'
 
-const SignUp = () => {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [designation, setDesignation] = useState("");
-  const [jobTitle, setJobTitle] = useState("");
-  const [department, setDepartment] = useState("");
-  const [phone, setPhone] = useState("");
-  const [dateOfJoining, setDateOfJoining] = useState("");
-  const [employeeId, setEmployeeId] = useState("");
-  const [gender, setGender] = useState('');
-  const [profilePicture, setProfilePicture] = useState("");
-  const [profileFile, setProfileFile] = useState(null);
-  const [uploading, setUploading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState({ name: "", email: "", password: "", designation: "", phone: "" });
-
-  useEffect(() => {
-    const previous = document.body.style.backgroundColor;
-    document.body.style.backgroundColor = '#E8E8F0';
-    return () => {
-      document.body.style.backgroundColor = previous;
-    };
-  }, []);
-
-  const validate = () => {
-    const newErrors = { name: "", email: "", password: "", designation: "", phone: "" };
-    if (name.trim().length < 3) newErrors.name = "Name must be at least 3 characters long.";
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailPattern.test(email.trim())) newErrors.email = "Please enter a valid email address.";
-    if (password.trim().length < 8) newErrors.password = "Password must be at least 8 characters long.";
-    if (designation.trim() === "") newErrors.designation = "Please select your designation.";
-    const phonePattern = /^[0-9+\-()\s]{7,20}$/;
-    if (phone && !phonePattern.test(phone.trim())) newErrors.phone = "Please enter a valid phone number.";
-    setErrors(newErrors);
-    return !newErrors.name && !newErrors.email && !newErrors.password && !newErrors.designation && !newErrors.phone;
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const robot = document.getElementById("robot");
-    const isValid = validate();
-    if (!robot || !robot.checked) {
-      alert("Please confirm you are not a robot.");
-      return;
-    }
-    if (isValid) {
-      try {
-        // upload profile file first if present
-        let uploadedPath = profilePicture;
-        if (profileFile) {
-          setUploading(true);
-          try {
-            const form = new FormData();
-            form.append('profile', profileFile);
-            const upRes = await fetch(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/users/upload-profile`, {
-              method: 'POST',
-              body: form,
-            });
-            const upData = await upRes.json();
-            if (upRes.ok && upData.path) {
-              uploadedPath = upData.path;
-            } else {
-              console.warn('Upload failed, continuing without profile image');
-            }
-          } catch (err) {
-            console.error('Upload failed', err);
-          } finally {
-            setUploading(false);
-          }
-        }
-
-        const response = await fetch(`${import.meta.env.VITE_API_BASE || 'http://localhost:3000'}/api/users/signup`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            fullname: name,
-            email: email,
-            password: password,
-            designation: designation,
-            job_title: jobTitle,
-            department: department,
-            phone: phone,
-            date_of_joining: dateOfJoining || null,
-            employee_id: employeeId,
-            profile_picture: uploadedPath,            gender: gender || 'Not Specified',            status: "ACTIVE"
-          }),
-        });
-
-        const data = await response.json();
-
-        if (response.ok) {
-          // Success - status 201
-          
-
-          // Auto-login logic
-          localStorage.setItem("token", data.token);
-          localStorage.setItem("user", JSON.stringify(data.user));
-
-          setName("");
-          setEmail("");
-          setPassword("");
-          setDesignation("");
-          setErrors({ name: "", email: "", password: "", designation: "" });
-          if (typeof robot !== "undefined") robot.checked = false;
-
-          // Redirect to dashboard
-          window.location.href = "/dashboard";
-        } else {
-          // Error - status 400 or 500
-          if (response.status === 400 && data.message === "User already exists") {
-            // Duplicate email
-            setErrors({ ...errors, email: "This email is already registered. Please use a different email or log in." });
-            alert("❌ This email is already registered!");
-          } else {
-            // Other errors
-            alert(`❌ Error: ${data.message || "Failed to create account"}`);
-          }
-        }
-      } catch (error) {
-        console.error("Signup error:", error);
-        alert("❌ Network error. Please check if the backend server is running.");
-      }
-    }
-  };
-
-  return (
-    <main className="account">
-       <div className="account-card signup">
-        <Link className="wordmark" to="/"><img src="/day.svg" width="34" alt=""/>Dayflow</Link>
-        <h1>Create your account</h1>
-        <p>Already have an account? <Link to="/login">Sign in</Link></p>
-        <form id="createAccountForm" className="signup-grid" onSubmit={handleSubmit}>
-              <div>
-                <label htmlFor="name" className="block text-sm font-semibold mb-1 text-black">Name</label>
-                <input id="name" name="name" type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full max-w-[400px] border border-gray-300 rounded-md p-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base" placeholder="Your name" />
-                {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
-              </div>
-
-              <div>
-                <label htmlFor="jobTitle" className="block text-sm font-semibold mb-1 text-black">Job title</label>
-                <input id="jobTitle" name="jobTitle" type="text" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} className="w-full max-w-[400px] border border-gray-300 rounded-md p-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base" placeholder="e.g. Senior Engineer" />
-              </div>
-
-              <div>
-                <label htmlFor="department" className="block text-sm font-semibold mb-1 text-black">Department</label>
-                <input id="department" name="department" type="text" value={department} onChange={(e) => setDepartment(e.target.value)} className="w-full max-w-[400px] border border-gray-300 rounded-md p-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base" placeholder="e.g. Engineering" />
-              </div>
-
-              <div>
-                <label htmlFor="phone" className="block text-sm font-semibold mb-1 text-black">Phone</label>
-                <input id="phone" name="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full max-w-[400px] border border-gray-300 rounded-md p-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base" placeholder="Optional" />
-                {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
-              </div>
-
-              <div>
-                <label htmlFor="dateOfJoining" className="block text-sm font-semibold mb-1 text-black">Date of joining</label>
-                <input id="dateOfJoining" name="dateOfJoining" type="date" value={dateOfJoining} onChange={(e) => setDateOfJoining(e.target.value)} className="w-full max-w-[400px] border border-gray-300 rounded-md p-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base" />
-              </div>
-
-              <div>
-                <label htmlFor="employeeId" className="block text-sm font-semibold mb-1 text-black">Employee ID</label>
-                <input id="employeeId" name="employeeId" type="text" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} className="w-full max-w-[400px] border border-gray-300 rounded-md p-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base" placeholder="Optional" />
-              </div>
-
-              <div>
-                <label htmlFor="gender" className="block text-sm font-semibold mb-1 text-black">Gender</label>
-                <select id="gender" name="gender" value={gender} onChange={(e) => setGender(e.target.value)} className="w-full max-w-[400px] border border-gray-300 rounded-md p-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base">
-                  <option value="">Prefer not to say</option>
-                  <option value="Male">Male</option>
-                  <option value="Female">Female</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="profilePicture" className="block text-sm font-semibold mb-1 text-black">Profile picture (optional)</label>
-                <input id="profilePicture" name="profilePicture" type="file" accept="image/*" onChange={(e) => setProfileFile(e.target.files && e.target.files[0])} className="w-full max-w-[400px]" />
-                {profileFile && <p className="text-xs text-gray-700 mt-1">Selected: {profileFile.name}</p>}
-              </div>
-
-              <div>
-                <label htmlFor="email" className="block text-sm font-semibold mb-1 text-black">Email address</label>
-                <input id="email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full max-w-[400px] border border-gray-300 rounded-md p-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base" placeholder="you@example.com" />
-                {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
-              </div>
-
-              <div>
-                <label htmlFor="designation" className="block text-sm font-semibold mb-1 text-black">Designation</label>
-                <select id="designation" name="designation" value={designation} onChange={(e) => setDesignation(e.target.value)} className="w-full max-w-[400px] border border-gray-300 rounded-md p-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base">
-                  <option value="">Select designation</option>
-                  <option value="HR">HR</option>
-                  <option value="Developer">Developer</option>
-                  <option value="Manager">Manager</option>
-                  <option value="Designer">Designer</option>
-                  <option value="Intern">Intern</option>
-                  <option value="Other">Other</option>
-                </select>
-                {errors.designation && <p className="text-red-500 text-xs mt-1">{errors.designation}</p>}
-              </div>
-
-              <div>
-                <label htmlFor="password" className="block text-sm font-semibold mb-1 text-black">Password</label>
-                <div className="relative w-full max-w-[400px]">
-                  <input
-                    id="password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full border border-gray-300 rounded-md p-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base"
-                    placeholder="Create a password"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((s) => !s)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-600 text-xs sm:text-sm cursor-pointer select-none"
-                  >
-                    {showPassword ? 'Hide' : 'Show'}
-                  </button>
-                </div>
-                {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
-                <p className="text-xs text-gray-600 mt-1">use 8 or more characters with a mix of letters, numbers, and symbols</p>
-              </div>
-
-              <p className="text-sm text-gray-700">by creating an account, you agree to our <span className="font-semibold">terms of use</span> and <span className="font-semibold">privacy policy</span></p>
-
-              <div className="flex items-center space-x-2">
-                <input id="robot" type="checkbox" className="h-4 w-4 accent-green-500" />
-                <label htmlFor="robot" className="text-sm text-black font-medium cursor-pointer">i am not a robot</label>
-              </div>
-
-              <button type="submit" className="w-full max-w-[400px] bg-[#4a2cf0] text-white py-2 rounded-md font-medium hover:bg-[#3a20d1] transition-all text-sm sm:text-base">create account</button>
-
-              <p className="text-sm text-gray-800 text-center w-full max-w-[400px]">already have an account? <Link to="/login" className="font-bold text-black">log in</Link></p>
-            </form>
-       </div>
-      </main>
-  );
+async function post(action,body){
+ const response=await fetch(apiBase+'/api/enroll/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const data=await response.json()
+ if(!response.ok)throw Error(data.message||'Please try again.')
+ return data
 }
-
-export default SignUp
+export default function SignUp(){
+ const [mode,choose]=useState('join')
+ const [token,setToken]=useState(()=>window.location.hash.slice(1))
+ const [details,review]=useState(null)
+ const [message,notify]=useState('')
+ const [error,warn]=useState('')
+ const [busy,wait]=useState(false)
+ useEffect(()=>{
+  if(!token)return
+  let active=true
+  post('inspect',{token}).then(data=>{if(active)review(data)}).catch(e=>{
+   if(active){warn(e.message);setToken('')}
+  })
+  return ()=>{active=false}
+ },[token])
+ async function submit(event){
+  event.preventDefault()
+  const fields=Object.fromEntries(new FormData(event.currentTarget))
+  warn('')
+  if(mode==='invite'&&!details){
+   const key=fields.link.trim().split('#').pop()
+   if(!/^[a-f0-9]{64}$/.test(key))return warn('Paste the complete link from your email.')
+   setToken(key)
+   return
+  }
+  wait(true)
+  try{
+   await post(details?'complete':'request',details?{...fields,token}:{...fields,mode})
+   notify(details?'Your account is ready. Sign in with '+details.email+'.':'Open the verification link sent to '+fields.email+' within 24 hours to set your password.')
+  }catch(e){warn(e.message)}finally{wait(false)}
+ }
+ return <main className="account"><div className="account-card">
+  <div className="account-art"><Valley/></div>
+  <Link className="wordmark" to="/"><img src="/day.svg" width="34" alt=""/>Dayflow</Link>
+  <h1>{message?(details?'Welcome to Dayflow':'Check your inbox'):details?'Finish registration':'Get started'}</h1>
+  {message?<p role="status">{message}</p>:token&&!details?<p role="status">Checking your link...</p>:
+  <form onSubmit={submit}>
+   {details?<>
+    <p className="mb-4">{details.email} will join <strong>{details.company}</strong> as {details.creator?'administrator':'an employee'}.</p>
+    <label>Full name<input name="fullname" required autoComplete="name" maxLength={100}/></label>
+    <label>Password<input type="password" name="password" required minLength={10} maxLength={72} placeholder="At least 10 characters" autoComplete="new-password"/></label>
+   </>:<>
+    <div className="grid grid-cols-3 gap-1 bg-stone-100 rounded-xl p-1 mb-5">
+     {Object.entries({join:'Join with code',create:'Create company',invite:'Accept invite'}).map(([id,label])=>
+      <button type="button" disabled={busy} key={id} aria-pressed={mode===id} onClick={()=>{choose(id);warn('')}} className={'rounded-lg px-1 py-2 text-sm font-medium '+(mode===id?'bg-white shadow-sm text-teal-900':'text-stone-600')}>{label}</button>)}
+    </div>
+    {mode==='invite'?<label>Invitation link<input required name="link" placeholder="Paste the link from your email"/></label>:<>
+     {mode==='create'?<label>Company name<input required name="company" maxLength={80} placeholder="You will be the administrator"/></label>:<label>Company code<input required name="code" placeholder="Ask your administrator"/></label>}
+     <label>Work email<input required type="email" name="email" autoComplete="email" placeholder="you@company.com"/></label>
+    </>}
+   </>}
+   {error&&<p role="alert">{error}</p>}
+   <button type="submit" disabled={busy}>{busy?'Please wait...':details?'Create account':mode==='invite'?'Review invitation':'Send verification link'}</button>
+  </form>}
+  <p><Link to="/login">Back to sign in</Link></p>
+ </div></main>
+}
