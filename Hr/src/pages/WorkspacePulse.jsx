@@ -1,4 +1,5 @@
-import {useState,useEffect,useRef} from 'react'
+import Daybreak from './Daybreak'
+import {createElement,useState,useEffect,useRef} from 'react'
 import {Link} from 'react-router-dom'
 import {ArrowUpRight,Check,ChevronRight,Clock3,Download,Users,BriefcaseBusiness,ClipboardCheck,CalendarDays,Wallet,X,Settings2} from 'lucide-react'
 import {api} from '../services/api'
@@ -14,10 +15,10 @@ const total=docs=>Object.entries(docs.reduce((acc,d)=>{
 },{})).map(([currency,amount])=>new Intl.NumberFormat(undefined,{style:'currency',currency}).format(amount/100)).join(' + ')||'No payslips'
 const initialMonth=()=>new Date().toLocaleDateString('sv-SE').slice(0,7)
 function Metric({icon:Icon,label,value,caption,onClick,to}){
- const content=<><span><Icon size={17}/>{label}<ArrowUpRight size={15}/></span><strong>{value}</strong><small>{caption}</small></>
+ const content=<><span>{createElement(Icon,{size:17})}{label}<ArrowUpRight size={15}/></span><strong>{value}</strong><small>{caption}</small></>
  return to?<Link to={to}>{content}</Link>:<button onClick={onClick}>{content}</button>
 }
-export default function WorkspacePulse({data,date,refresh}){
+export default function WorkspacePulse({data,date,refresh,tagline}){
  const [info,set]=useState(null),[error,warn]=useState(''),[busy,wait]=useState(false)
  const [panel,show]=useState(''),[person,pick]=useState(''),[month,choose]=useState(initialMonth)
  const [version,reload]=useState(0),[note,say]=useState('')
@@ -78,13 +79,21 @@ export default function WorkspacePulse({data,date,refresh}){
    [me.acknowledged,'Review workspace','Workspace tour']])
  ]
  const done=steps.filter(s=>s[0]).length
- const action=(path)=>path.startsWith('/')?{to:path}:{onClick:()=>open(path)}
+ const action=path=>path.startsWith('/')?{to:path}:{onClick:()=>show(path)}
  const list=rows=>rows.length?rows.map(d=><button className="pulse-file" key={d.id} onClick={()=>download(d)}><span>{d.fullname} · {d.kind} {d.period}<small>{d.amount?total([d]):new Date(d.uploaded).toLocaleDateString()}</small></span><Download size={16}/></button>):<p>No documents yet.</p>
  const selectPerson=<label>Team member<select name="owner" value={member.id} onChange={e=>pick(e.target.value)}>{members.map(m=><option value={m.id} key={m.id}>{m.fullname} · #{m.id}</option>)}</select></label>
  const upload=<label>PDF · up to 3 MB<input name="pdf" type="file" accept="application/pdf" required/></label>
  const submit=<button className="pulse-primary" disabled={busy}>{busy?'Saving…':'Save changes'}</button>
  const attendance=<><p>Today · {active} currently checked in</p>{team.length===0&&<p>Your administrator can assign direct reports in Access.</p>}{team.map(m=><div key={m.id} className="line-item"><span>{m.fullname}<small>{m.department||'No department'}</small></span>{status(m)} {m.arrival&&time(m.arrival)} {m.departure&&' – '+time(m.departure)}</div>)}</>
  const forms={
+ 'Setup checklist':<section className="pulse-guide">
+ <div><strong>{admin?'Set up your workspace':'Your first steps'}</strong><span>{done} of {steps.length} complete</span></div>
+ <div className="pulse-track"><i style={{width:done/steps.length*100+'%'}}/></div>
+ <div>{steps.map(([ok,label,path],i)=>{
+  const Tag=path.startsWith('/')?Link:'button'
+  return <Tag key={label} {...action(path)} className={ok?'finished':''}><b>{ok?<Check size={14}/>:i+1}</b>{label}<ChevronRight size={14}/></Tag>
+ })}</div></section>,
+
  'Company settings':admin&&<form onSubmit={e=>{
   e.preventDefault()
   const f=Object.fromEntries(new FormData(e.currentTarget))
@@ -103,8 +112,8 @@ export default function WorkspacePulse({data,date,refresh}){
  }}>
   {selectPerson}
   <div key={member.id}>
-  <label>Department<select name="department" required defaultValue={member.department||''}><option value="">Choose department</option>{company.departments.map(d=><option key={d}>{d}</option>)}</select></label>
-  <label>Job title<select name="title" required defaultValue={member.job_title||''}><option value="">Choose title</option>{company.titles.map(d=><option key={d}>{d}</option>)}</select></label>
+  <label>Department<select name="department" required defaultValue={member.department||''}><option value="">Choose department</option>{(company.departments||[]).map(d=><option key={d}>{d}</option>)}</select></label>
+  <label>Job title<select name="title" required defaultValue={member.job_title||''}><option value="">Choose title</option>{(company.titles||[]).map(d=><option key={d}>{d}</option>)}</select></label>
   <label>Remaining leave days<input name="leave" type="number" min="0" max="366" step="0.5" defaultValue={member.leave_days??''}/></label></div>{submit}
   <Link to="/access">Manage permissions and reporting lines</Link>
  </form>:<button onClick={()=>show('Company settings')}>Set up departments first →</button>),
@@ -131,23 +140,16 @@ export default function WorkspacePulse({data,date,refresh}){
   const rows=data.tasks.filter(t=>t.assigned_to===m.id)
   return <div key={m.id} className="line-item"><span>{m.fullname}</span>{rows.filter(t=>t.status==='completed').length} / {rows.length} complete</div>
  })}<Link to={admin?'/admin/tasks':'/profile/tasks'}>View assignments</Link></>,
- 'My attendance':<><p>{status(me)} {me.arrival&&time(me.arrival)} {me.departure&&' – '+time(me.departure)}</p><p>Remaining leave · {me.leave_days===null?'Awaiting administrator':Number(me.leave_days)+' days'}</p>
+ 'My attendance':<><p>{status(me)} {me.arrival&&time(me.arrival)} {me.departure&&' – '+time(me.departure)}</p><p>Remaining leave · {me.leave_days==null?'Awaiting administrator':Number(me.leave_days)+' days'}</p>
  {!me.departure&&<button className="pulse-primary" disabled={busy} onClick={()=>save('clock',{date,action:me.arrival?'out':'in'},'POST')}>{me.arrival?'Check out':'Check in'}</button>}</>
  }
  return <section className="pulse">
- <div className="pulse-head"><strong>{company.name}</strong><Link className="pulse-hr" to="/hr">HR center →</Link>
- <button onClick={()=>open('My attendance')}><Clock3 size={15}/>{me.departure?'Day finished':me.arrival?'Check out':'Check in'}</button>
+ <Daybreak me={{...me,role}} date={date} company={company.name} tagline={tagline} steps={steps} open={open} complete={complete} count={data.tasks.length}/>
+ <div className="pulse-head"><strong>Overview</strong><Link className="pulse-hr" to="/hr">HR center ↗</Link>
  <button onClick={()=>open('Your profile')}>Profile · {profile.filter(Boolean).length*25}%</button>
  <button onClick={()=>open('Your documents')}>My files</button>
  {admin&&<><button onClick={()=>open('Company settings')}><Settings2 size={15}/>Company</button><button onClick={()=>open('People settings')}>People</button><button onClick={()=>open('Submitted forms')}>Forms · {papers.length}</button></>}
  </div>
- {done<steps.length&&<section className="pulse-guide">
- <div><strong>{admin?'Set up your workspace':'Your first steps'}</strong><span>{done} of {steps.length} complete</span></div>
- <div className="pulse-track"><i style={{width:done/steps.length*100+'%'}}/></div>
- <div>{steps.map(([ok,label,path],i)=>{
-  const Tag=path.startsWith('/')?Link:'button'
-  return <Tag key={label} {...action(path)} className={ok?'finished':''}><b>{ok?<Check size={14}/>:i+1}</b>{label}<ChevronRight size={14}/></Tag>
- })}</div></section>}
  <div className="pulse-metrics">
  {admin?<>
  <Metric icon={Users} label="Workforce" value={team.length} caption={active+' checked in now'} onClick={()=>open('Team attendance')}/>
@@ -155,9 +157,9 @@ export default function WorkspacePulse({data,date,refresh}){
  <Metric icon={Wallet} label="Net payroll" value={total(slips)} caption={month+' · '+slips.length+' issued'} onClick={()=>open('Payroll')}/>
  <Metric icon={ClipboardCheck} label="Approvals" value={summary.approvals} caption="Pending promotions" to="/promotion"/>
  </>:<>
- {manager?<Metric icon={Users} label="Team attendance" value={active+' / '+team.length} caption="Currently checked in" onClick={()=>open('Team attendance')}/>:<Metric icon={CalendarDays} label="Today" value={data.meetings.length} caption="Scheduled meetings" to="/home"/>}
+ {manager?<Metric icon={Users} label="Team attendance" value={team.length?active+' / '+team.length:'No reports'} caption="Currently checked in" onClick={()=>open('Team attendance')}/>:<Metric icon={CalendarDays} label="Today" value={data.meetings.length} caption="Scheduled meetings" to="/home"/>}
  <Metric icon={ClipboardCheck} label={manager?'Team & my tasks':'My tasks'} value={data.tasks.length-complete} caption={complete+' completed'} onClick={()=>open('Task progress')}/>
- <Metric icon={Clock3} label="Leave balance" value={me.leave_days===null?'Pending':Number(me.leave_days)+' days'} caption="My attendance" onClick={()=>open('My attendance')}/>
+ <Metric icon={Clock3} label="Leave balance" value={me.leave_days==null?'Pending':Number(me.leave_days)+' days'} caption="My attendance" onClick={()=>open('My attendance')}/>
  <Metric icon={Wallet} label="Payslips" value={mine.filter(d=>d.kind==='Payslip').length} caption="My secure files" onClick={()=>open('Your documents')}/>
  </>}
  </div>
@@ -165,9 +167,9 @@ export default function WorkspacePulse({data,date,refresh}){
  <button onClick={()=>open('Task progress')}><span className="pulse-ring" style={{'--angle':(complete/(data.tasks.length||1))*360+'deg'}}><b>{data.tasks.length?Math.round(complete/data.tasks.length*100)+'%':'—'}</b></span>
  <span>Task completion<small>{data.tasks.length?complete+' of '+data.tasks.length+' completed':'No tasks assigned yet'}</small></span></button>
  {admin||manager?<button onClick={()=>open('Team attendance')}><span>Attendance today<small>{active} working · {team.filter(m=>m.departure).length} finished · {team.filter(m=>!m.arrival).length} yet to arrive</small></span><span className="pulse-bars">{Array.from({length:16},(_,i)=><i key={i} style={{background:i<Math.round(active/(team.length||1)*16)?'var(--accent)':'var(--line)',animationDelay:i*30+'ms'}}/>)}</span></button>:
- <Link to="/profile/tasks"><span>Upcoming deadline<small>{data.tasks.find(t=>t.due_date&&t.status!=='completed')?.due_date||'No deadlines scheduled'}</small></span><ChevronRight/></Link>}
+ <Link to="/profile/tasks"><span>Upcoming deadline<small>{data.tasks.filter(t=>t.due_date&&t.status!=='completed').sort((a,b)=>a.due_date.localeCompare(b.due_date))[0]?.due_date||'No deadlines scheduled'}</small></span><ChevronRight/></Link>}
  </div>
- <p role="status">{panel?'':error||note}</p>
+ {(error||note)&&!panel&&<p role="status">{error||note}</p>}
  <dialog ref={dialog} className="pulse-dialog df-card" aria-labelledby="pulse-title" onClose={()=>{show('');pick('');warn('')}}>
  <header><h2 id="pulse-title">{panel}</h2><button aria-label="Close" onClick={()=>dialog.current.close()}><X size={17}/></button></header>
  {forms[panel]}{error&&<p role="alert">{error}</p>}
