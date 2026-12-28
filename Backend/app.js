@@ -24,17 +24,22 @@ if(process.env.RENDER_EXTERNAL_URL)process.env.FRONTEND_ORIGIN=process.env.RENDE
 validate(process.env)
 await bindOrganization()
 const app = express()
+app.use((req,res,next)=>{
+ res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store',
+  'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
+  'X-Frame-Options':'SAMEORIGIN',
+  'Content-Security-Policy':"base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self'"})
+ if(process.env.NODE_ENV==='production')res.set('Strict-Transport-Security','max-age=31536000')
+ next()
+})
 observe(app)
 app.get('/api/organization',(req,res)=>res.json({name:process.env.ORG_NAME||process.env.ORG_ID||'Dayflow',signup:true}))
 app.disable('x-powered-by')
+app.set('json replacer',(key,value)=>['password','password_hash','session_version'].includes(key)?undefined:value)
 if(!process.env.JWT_SECRET){
   if(process.env.NODE_ENV==='production')throw Error('JWT_SECRET required')
   process.env.JWT_SECRET=randomBytes(32).toString('hex')
 }
-app.use((req,res,next)=>{
-  res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store'})
-  next()
-})
 app.get('/health/ready',async(req,res)=>{
   try{await pool.query('SELECT session_version FROM users LIMIT 0');res.json({ready:true})}
   catch{res.status(503).json({ready:false})}
@@ -53,7 +58,7 @@ app.use((req, res, next) => {
   }
   // Handle PNA preflight
   if (req.method === 'OPTIONS') {
-    if (req.headers['access-control-request-private-network'] === 'true') {
+    if (allowedOrigins.includes(origin) && req.headers['access-control-request-private-network'] === 'true') {
       res.setHeader('Access-Control-Allow-Private-Network', 'true');
     }
     return res.sendStatus(204);

@@ -1,3 +1,4 @@
+import {Sparkles,ChartNoAxesCombined,Palette} from 'lucide-react'
 import {useBadge} from '../../services/connect'
 import {Bell,MessagesSquare} from 'lucide-react'
 import './connect.css'
@@ -9,7 +10,7 @@ import { CalendarDays, LayoutGrid, MessageSquare, Users, Newspaper, Award, Brief
 import { logout } from '../../services/auth.service'
 import { getTasks } from '../../services/taskService'
 
-export default function Sidebar(){
+export default function Sidebar({company}){
  const {badge,toast,dismiss}=useBadge()
  const [user,update]=useState(()=>JSON.parse(localStorage.getItem('user')||'{}'))
  const [count,setCount]=useState(0)
@@ -32,6 +33,8 @@ export default function Sidebar(){
  const {pathname}=useLocation()
  const links=[
   ['Daily planner','home',Sunrise],['Dashboard','dashboard',LayoutGrid],
+  ['Ask Dayflow','assistant',Sparkles],...(user.role==='Employee'?[]:[['Workforce insights','insights',ChartNoAxesCombined]]),
+  ...(user.role==='Admin'?[['Brand & FAQs','branding',Palette]]:[]),
   ['Inbox','inbox',Bell],['HR center','hr',BriefcaseBusiness],['Assigned tasks',user.role==='Admin'?'admin/tasks':'profile/tasks',CircleCheck],
   ['Chat','chat',MessageSquare],['Groups','groups',MessagesSquare],['Events','event',CalendarDays],['Team feed','feed',Newspaper],
   ['Employees','employees',Users],['Recruitment','recruitment',BriefcaseBusiness],
@@ -61,7 +64,7 @@ export default function Sidebar(){
    window.removeEventListener('keydown',keys)
   }
  },[])
- const brand=<Link to="/" className="wordmark"><img width="34" alt="" src="/day.svg"/>Dayflow</Link>
+ const brand=<Link to="/dashboard" className="wordmark studio-mark" title={company?.name}><img width="34" alt="" src={company?.logo||'/day.svg'}/><span>{company?.name||'Dayflow'}</span></Link>
  function menu(filter=''){
   return <nav>{links.filter(([label])=>(label==='HR center'?'hr center attendance leave payroll payslip performance reviews':label.toLowerCase()).includes(filter.toLowerCase())).map(([label,path,Icon])=>
     <NavLink key={path} to={'/'+path} end={path==='profile'&&pathname==='/profile/tasks'} onClick={()=>drawer.current.close()}>

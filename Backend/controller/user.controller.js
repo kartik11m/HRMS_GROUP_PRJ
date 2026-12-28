@@ -1,3 +1,14 @@
+// Project response fields explicitly, including legacy archive records.
+function directoryProfile(u,privateFields=false){
+ const {id,fullname,email,designation,job_title,department,status,profile_picture,points,role,created_at,last_activity,raw_status}=u
+ const base={id,fullname,email,designation,job_title,department,status,profile_picture,points,role,created_at,last_activity,raw_status}
+ if(privateFields)for(const key of ['employee_id','phone','gender','date_of_joining','location_city','location_country','country','resigned_at','manager_id','verified_at'])base[key]=u[key]
+ return base
+}
+function archiveSummary(row){
+ const {data,...meta}=row
+ return {...meta,data:{user:directoryProfile(data?.user||data||{},true)}}
+}
 import {tenant} from '../db/tenant.js'
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -179,7 +190,7 @@ export const getAllUsers = async (req, res) => {
 
         res.status(200).json({
             success: true,
-            users: normalized
+            users: normalized.map(u=>directoryProfile(u,req.user.role==='Admin'||req.user.id===u.id))
         });
     } catch (error) {
         console.error("❌ Get All Users Error:", error.message);
@@ -240,7 +251,7 @@ export const getUserById = async (req, res) => {
         }
         // remove sensitive fields
         const { password,session_version,dashboard, ...rest } = user;
-        res.status(200).json({ user: rest });
+        res.status(200).json({ user: directoryProfile(rest,req.user.role==='Admin'||req.user.id===rest.id) });
     } catch (error) {
         console.error("❌ Get User By ID Error:", error.message);
         res.status(500).json({ message: "Internal Server Error" });
@@ -261,10 +272,12 @@ export const updateUser = async (req, res) => {
             return res.status(403).json({ message: "Forbidden" });
         }
 
-        const updates = req.body || {};
+        const updates = {...req.body};
+        if(!isAdmin)for(const field of ['employee_id','department','job_title','designation','date_of_joining'])delete updates[field];
+        if('password' in updates)return res.status(400).json({message:'Use password recovery to change your password.'})
+        if('email' in updates&&updates.email!==(await findUserById(id)).email)return res.status(403).json({message:'Email changes require re-verification.'})
+        delete updates.email
         if(!isAdmin&&updates.status&&String(updates.status).toUpperCase()!=='RESIGNED')delete updates.status
-        if(updates.password)return res.status(400).json({message:'Use password recovery to change your password.'})
-        if(updates.email&&updates.email!==(await findUserById(id)).email)return res.status(403).json({message:'Email changes require re-verification. Use the existing email.'})
 
         if (req.file) {
             const protocol = req.protocol;
@@ -289,7 +302,7 @@ export const updateUser = async (req, res) => {
                 if (isSelf && req.token) {
                     try { await addToken(req.token); } catch (e) { console.warn('Failed to blacklist token after resignation', e); }
                 }
-                return res.status(200).json({ message: 'User archived', archived });
+                return res.status(200).json({ message: 'User archived', archived:archiveSummary(archived) });
             } catch (err) {
                 console.error('Failed to archive user', err);
                 return res.status(500).json({ message: 'Failed to archive user' });
@@ -310,7 +323,7 @@ export const updateUser = async (req, res) => {
                 console.warn('Failed to emit status update', e);
             }
         }
-        res.status(200).json({ message: "User updated", user: updatedUser });
+        res.status(200).json({ message: "User updated", user: directoryProfile(updatedUser,true) });
     } catch (error) {
         console.error("❌ Update User Error:", error.message);
         if (error.message === "Email already in use") {
@@ -354,7 +367,7 @@ export const addUser = async (req, res) => {
 
         res.status(201).json({
             message: "User created successfully",
-            user: newUser
+            user: directoryProfile(newUser,true)
         });
     } catch (error) {
         console.error("❌ Add User Error:", error.message);
@@ -371,7 +384,7 @@ export const getArchivedUsersController = async (req, res) => {
         const isAdmin = req.user && req.user.role === 'Admin';
         if (!isAdmin) return res.status(403).json({ message: 'Forbidden' });
         const rows = await getArchivedUsers();
-        res.status(200).json({ success: true, archived: rows });
+        res.status(200).json({ success: true, archived: rows.map(archiveSummary) });
     } catch (err) {
         console.error('Failed to fetch archived users', err);
         res.status(500).json({ message: 'Failed to fetch archived users' });

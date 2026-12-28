@@ -136,7 +136,7 @@ export default function Jobs() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search jobs..."
+            aria-label="Search jobs" placeholder="Search jobs..."
             className="px-3 py-2 border border-gray-300 dark:border-slate-600 dark:text-slate-100 rounded-lg focus:outline-none"
           />
         </div>
@@ -151,7 +151,7 @@ export default function Jobs() {
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 dark:text-slate-100">Job Title</label>
                 <input
-                  placeholder="e.g. Senior Developer"
+                  aria-label="Job title" placeholder="e.g. Senior Developer"
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-slate-600 dark:text-slate-100 focus:ring-2 focus:ring-[#020839] focus:border-transparent dark:focus:ring-slate-600 dark:focus:border-transparent outline-none transition-all"
@@ -161,7 +161,7 @@ export default function Jobs() {
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 dark:text-slate-100">Location</label>
                 <input
-                  placeholder="e.g. Remote"
+                  aria-label="Location" placeholder="e.g. Remote"
                   value={form.location}
                   onChange={(e) => setForm({ ...form, location: e.target.value })}
                   className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-slate-600 dark:text-slate-100 focus:ring-2 focus:ring-[#020839] focus:border-transparent dark:focus:ring-slate-600 outline-none transition-all"
@@ -171,7 +171,7 @@ export default function Jobs() {
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 dark:text-slate-100">Experience</label>
                 <input
-                  placeholder="e.g. 3-5 Years"
+                  aria-label="Experience" placeholder="e.g. 3-5 Years"
                   value={form.experience}
                   onChange={(e) => setForm({ ...form, experience: e.target.value })}
                   className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-slate-600 dark:text-slate-100 focus:ring-2 focus:ring-[#020839] focus:border-transparent dark:focus:ring-slate-600 outline-none transition-all"
@@ -181,7 +181,7 @@ export default function Jobs() {
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 dark:text-slate-100">Salary Range</label>
                 <input
-                  placeholder="e.g. $80k - $120k"
+                  aria-label="Salary range" placeholder="e.g. $80k - $120k"
                   value={form.salary}
                   onChange={(e) => setForm({ ...form, salary: e.target.value })}
                   className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-slate-600 dark:text-slate-100 focus:ring-2 focus:ring-[#020839] focus:border-transparent dark:focus:ring-slate-600 outline-none transition-all"
@@ -280,12 +280,12 @@ export default function Jobs() {
 
             <form onSubmit={submitApplication} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <input required placeholder="Full name" value={applicant.name} onChange={(e) => setApplicant({ ...applicant, name: e.target.value })} className="px-3 py-2 border rounded" />
-                <input required placeholder="Email" value={applicant.email} onChange={(e) => setApplicant({ ...applicant, email: e.target.value })} className="px-3 py-2 border rounded" />
+                <input required aria-label="Applicant name" placeholder="Full name" value={applicant.name} onChange={(e) => setApplicant({ ...applicant, name: e.target.value })} className="px-3 py-2 border rounded" />
+                <input required aria-label="Applicant email" placeholder="Email" value={applicant.email} onChange={(e) => setApplicant({ ...applicant, email: e.target.value })} className="px-3 py-2 border rounded" />
               </div>
               <div>
                 <label className="text-sm font-medium">Resume (PDF/DOC)</label>
-                <input type="file" accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={onResumeChange} className="block mt-2" />
+                <input aria-label="Resume" type="file" accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={onResumeChange} className="block mt-2" />
                 {resumePreview && (
                   <div className="mt-3 border p-2">
                     <iframe title="resume-preview" src={resumePreview} className="w-full h-64" />
@@ -294,7 +294,7 @@ export default function Jobs() {
               </div>
               <div>
                 <label className="text-sm font-medium">Cover Letter</label>
-                <textarea value={applicant.coverLetter} onChange={(e) => setApplicant({ ...applicant, coverLetter: e.target.value })} className="w-full mt-2 border rounded p-2" rows={4} />
+                <textarea aria-label="Cover letter" value={applicant.coverLetter} onChange={(e) => setApplicant({ ...applicant, coverLetter: e.target.value })} className="w-full mt-2 border rounded p-2" rows={4} />
               </div>
 
               <div className="flex justify-end">

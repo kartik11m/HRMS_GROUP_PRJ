@@ -13,7 +13,7 @@ router.post("/signup", signup);
 router.post("/login", login);
 
 // upload profile endpoint (multipart/form-data)
-router.post("/upload-profile", upload.single("profile"), (req, res) => {
+router.post("/upload-profile", authenticate, upload.single("profile"), (req, res) => {
 	try {
 		if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 		const filePath = `/assets/uploads/${req.file.filename}`;
@@ -38,7 +38,7 @@ router.get('/archived', authenticate, authorizeRoles("Admin"), getArchivedUsersC
 router.get("/:id", authenticate, getUserById);
 
 // Update user (user can update only their own profile) - Includes profile picture upload
-router.put("/:id", authenticate, upload.single('profile_picture'), updateUser);
+router.put("/:id", authenticate, (req,res,next)=>req.user.role==='Admin'||String(req.user.id)===req.params.id?next():res.sendStatus(403), upload.single('profile_picture'), updateUser);
 
 // Admin: Add User
 router.post("/add", authenticate, authorizeRoles("Admin"), addUser);

@@ -21,11 +21,9 @@ const storage = multer.diskStorage({
 
 // File filter
 const fileFilter = (req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|gif/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = allowedTypes.test(file.mimetype);
-
-    if (extname && mimetype) {
+    const types = new Map([['.jpeg','image/jpeg'],['.jpg','image/jpeg'],['.png','image/png'],['.gif','image/gif']])
+    const allowed=types.get(path.extname(file.originalname).toLowerCase())
+    if (allowed && allowed===file.mimetype) {
         cb(null, true);
     } else {
         cb(new Error('Only images are allowed!'));

@@ -595,7 +595,7 @@ const Chat = () => {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 group-focus-within:text-blue-500 transition-colors" />
             <input
               type="text"
-              placeholder="Search contacts..."
+              aria-label="Search contacts" placeholder="Search contacts..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-gray-100 dark:bg-[#1F2429] border border-gray-200 dark:border-[#1F2429] rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all font-medium text-gray-900 dark:text-gray-200 placeholder-gray-500"
@@ -749,7 +749,7 @@ const Chat = () => {
                   value={inputMessage}
                   onChange={(e) => setInputMessage(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                  placeholder="Type your message..."
+                  aria-label="Message" placeholder="Type your message..."
                   className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-gray-900 dark:text-white outline-none placeholder-gray-400 dark:placeholder-gray-500"
                 />
                 <button aria-label="Send message"

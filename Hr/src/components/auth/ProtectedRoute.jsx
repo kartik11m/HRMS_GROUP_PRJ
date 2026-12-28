@@ -28,6 +28,7 @@ export default function ProtectedRoute({children}){
  if(!token)return <Navigate to="/login" state={{destination:pathname}} replace/>
  if(session?.error)return <main className="account"><section className="account-card"><h1>Connection lost</h1><button onClick={()=>retry(n=>n+1)}>Try again</button></section></main>
  if(session?.token!==token)return <div className="day-loading" role="status">Opening your workspace…</div>
- if(session.role!=='Admin'&&/^\/(admin\/|archived-users|recruitment\/\w|access)/i.test(pathname))return <Navigate to="/dashboard" replace/>
+ if(session.role==='Employee'&&/^\/insights/i.test(pathname))return <Navigate to="/dashboard" replace/>
+ if(session.role!=='Admin'&&/^\/(admin\/|archived-users|recruitment\/\w|access|branding)/i.test(pathname))return <Navigate to="/dashboard" replace/>
  return children
 }

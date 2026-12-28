@@ -59,8 +59,8 @@ export const completeCourse = async (req, res) => {
         const { assignment_id } = req.params;
 
         const result = await pool.query(
-            "UPDATE course_assignments SET completed = TRUE, completed_at = NOW() WHERE id = $1 RETURNING *",
-            [assignment_id]
+            "UPDATE course_assignments SET completed = TRUE, completed_at = NOW() WHERE id = $1 AND (employee_id=$2 OR $3) RETURNING *",
+            [assignment_id,req.user.id,req.user.role==='Admin']
         );
 
         if (result.rowCount === 0) {

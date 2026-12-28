@@ -54,7 +54,7 @@ export default function Inbox(){
  <section className="dc-card dc-notices">
  <h2><Megaphone/>Company board</h2>
  {admin&&<details><summary>+ New announcement</summary>
- <form onSubmit={e=>submit(e,'announce')}><input name="title" placeholder="Headline" required maxLength={120}/><textarea required name="body" maxLength={4000} placeholder="Write an update for everyone…"/><label><input type="checkbox" name="pinned"/> Pin to top</label><button disabled={busy} className="dc-primary">Publish</button></form></details>}
+ <form onSubmit={e=>submit(e,'announce')}><input name="title" aria-label="Announcement headline" placeholder="Headline" required maxLength={120}/><textarea required name="body" maxLength={4000} aria-label="Announcement text" placeholder="Write an update for everyone…"/><label><input type="checkbox" name="pinned"/> Pin to top</label><button disabled={busy} className="dc-primary">Publish</button></form></details>}
  {!data?.notices.length&&<p>No company announcements yet.</p>}
  {[...(data?.notices||[])].sort((a,b)=>Number(b.id===selected)-Number(a.id===selected)).map(n=><article key={n.id} id={'notice-'+n.id} className={selected===n.id?'chosen':''}>
  <small>{n.pinned&&<Pin/>}{n.fullname||'Admin'} · {stamp(n.created)}</small><h3>{n.title}</h3><p>{n.body}</p>
@@ -64,7 +64,7 @@ export default function Inbox(){
  <section className="dc-card"><h2><CalendarClock/>Reminders</h2>
  <p>Task deadlines, meetings and weekly review prompts appear here automatically in {zone()} time.</p>
  <details><summary>+ Personal reminder</summary>
- <form onSubmit={e=>submit(e,'remind')}><input name="title" required placeholder="Remind me to…" maxLength={180}/><input type="datetime-local" required name="due" aria-label="Reminder time"/><button disabled={busy} className="dc-primary">Schedule</button></form></details>
+ <form onSubmit={e=>submit(e,'remind')}><input name="title" required aria-label="Personal reminder" placeholder="Remind me to…" maxLength={180}/><input type="datetime-local" required name="due" aria-label="Reminder time"/><button disabled={busy} className="dc-primary">Schedule</button></form></details>
  {data?.reminders.map(r=><article className="dc-item" key={r.id}><span><small>{stamp(r.due)}</small>{r.title}</span><button aria-label="Cancel reminder" onClick={()=>act('cancel',{id:r.id})}><X/></button></article>)}
  </section></aside>
  </div></div>

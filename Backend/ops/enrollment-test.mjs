@@ -163,10 +163,47 @@ try{
  await call(hub+'/groups?room='+room,null,c.auth,403)
  await connect(emp,'readAll')
  assert.equal((await call(hub+'/badge',null,emp)).count,0)
- if(process.env.TEST_LIVE_CHAT==='1'){
+ const studio='workspace/studio/'
+ const look={method:'PUT',name:'Alpha',palette:'Ocean',logo:'',tagline:'Better together',answers:[{question:'Where is the library?',answer:'Level four.'}]}
+ await call(studio+'brand',look,manager,403)
+ await call(studio+'brand',{...look,logo:'invalid'},a.auth,400)
+ await call(studio+'brand',look,a.auth)
+ assert.equal((await call(studio+'brand',null,emp)).palette,'Ocean')
+ assert.equal((await call(studio+'brand',null,c.auth)).palette,'Violet')
+ const report=studio+'insights?period=2024-04'
+ await call(report,null,emp,403)
+ const summary=await call(report,null,a.auth)
+ assert.equal(summary.totals.members,3)
+ assert.equal(summary.trend.length,6)
+ assert.equal(summary.trend.at(-1).hours,8)
+ assert.equal(summary.trend.at(-1).leave,3)
+ assert.equal(Number(summary.pay[0].net),21400)
+ assert.equal((await call(report+'&dept=Design',null,a.auth)).totals.members,1)
+ const direct=await call(report,null,manager)
+ assert.equal(direct.totals.members,1)
+ assert.equal(direct.pay,undefined)
+ assert.equal((await call(report,null,c.auth)).trend.at(-1).hours,0)
+ const ask=async(question,auth=emp)=>call(studio+'ask',{question,date},auth)
+ for(const [q,expected] of [['How much paid leave do I have left?','Leave'],['Where is the library?','Company FAQ'],['What tasks are due?','My assignments'],['My attendance','Attendance'],['What is my latest payslip?','Payroll'],['Who is my manager?','Reporting line'],['What is the weather in Rome?','Help'],['My review progress','Reviews'],['What meetings do I have?','Schedule'],['Team size','Your workspace'],['Unread notifications','Inbox']]){
+  const response=await ask(q)
+  assert.ok(response.source.startsWith(expected),q+' returned '+response.source)
+ }
+ assert.equal((await ask('Team size',manager)).source,'Workforce insights')
+ assert.equal((await ask('Where is the library?',c.auth)).source,'Help')
+ assert.match((await ask('leave balance')).message,/10 paid/)
+ await call('lms/courses',{title:'Test'},emp,403)
+ await call('lms/skills/3',null,manager,403)
+ await call('admin/users/3/points',null,manager,403)
+ const directory=await call('users/3',null,manager)
+ assert.equal(directory.user.phone,undefined)
+ assert.equal(directory.user.password,undefined)
+ await request(app).post('/api/users/upload-profile').expect(401)
+ await request(app).get('/api/'+studio+'brand').expect(401)
+ await request(app).get('/health/ready').expect('X-Frame-Options','SAMEORIGIN').expect(200)
+ console.log('Assistant, branding, HR analytics, permissions and headers passed')
+ if(process.env.TEST_LIVE_CHAT==='1'||process.argv.includes('--full')){
   const {spawn}=await import('node:child_process')
-  const {createRequire}=await import('node:module')
-  const {io}=createRequire(new URL('../../Hr/package.json',import.meta.url))('socket.io-client')
+  const {io}=await import('socket.io-client')
   const host='http://127.0.0.1:45687'
   const child=spawn(process.execPath,['server.js'],{windowsHide:true,env:{...process.env,HOST:'127.0.0.1',PORT:'45687',MIGRATE_ONLY:'0'}})
   const sockets=[]
@@ -175,6 +212,8 @@ try{
     const timer=setTimeout(()=>no(Error('Server startup timed out')),14000)
     child.stdout.on('data',data=>{if(String(data).includes('Server is running')){clearTimeout(timer);ok()}})
    })
+   const {verifyTasks}=await import('../test/tasks.test.js')
+   await verifyTasks(host,a.auth,emp,manager)
    const hits=[0,0,0]
    for(const auth of [emp,manager,c.auth]){
     const socket=io(host,{auth:{token:auth},forceNew:true,reconnection:false})

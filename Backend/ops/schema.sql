@@ -463,3 +463,8 @@ CREATE TABLE IF NOT EXISTS alert_preferences (
  owner integer PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, zone text NOT NULL DEFAULT 'UTC',
  muted boolean NOT NULL DEFAULT false
 );
+
+CREATE TABLE IF NOT EXISTS workspace_brand (
+ singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+ palette text NOT NULL, logo text NOT NULL, tagline text NOT NULL, answers jsonb NOT NULL DEFAULT '[]'
+);

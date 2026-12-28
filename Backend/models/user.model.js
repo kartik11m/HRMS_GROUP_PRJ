@@ -301,7 +301,9 @@ export const archiveUserById = async (id, reason = null, archivedBy = null) => {
     }
 
     // Attach dependents to archived snapshot
-    const dataSnapshot = { user, dependents };
+    const {password,session_version,...profile}=user
+    for(const key of ['account_links','blacklisted_tokens','private_files','personnel_documents','messages','inbox_items','personal_reminders','team_posts','hr_rates','hr_payroll','users'])delete dependents[key]
+    const dataSnapshot = {user:profile,dependents};
 
     const insertQ = `INSERT INTO archived_users (original_id, data, resignation_reason, resigned_at, archived_by) VALUES ($1, $2, $3, $4, $5) RETURNING *`;
     const insertVals = [id, dataSnapshot, reason, resignedAt, archivedBy];

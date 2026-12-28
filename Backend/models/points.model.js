@@ -23,7 +23,7 @@ export const addPoints = async (adminId, userId, amount, reason='') => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const update = `UPDATE users SET points = points + $1 WHERE id = $2 RETURNING *`;
+    const update = `UPDATE users SET points = points + $1 WHERE id = $2 RETURNING id, fullname, points`;
     const { rows } = await client.query(update, [amount, userId]);
     await client.query(`INSERT INTO points_transactions (admin_id, user_id, amount, reason) VALUES ($1,$2,$3,$4)`, [adminId, userId, amount, reason]);
     await client.query('COMMIT');
@@ -51,7 +51,7 @@ export const redeemPoints = async (userId, amount, reason='') => {
     }
 
     // Deduct
-    const { rows } = await client.query('UPDATE users SET points = points - $1 WHERE id = $2 RETURNING *', [amount, userId]);
+    const { rows } = await client.query('UPDATE users SET points = points - $1 WHERE id = $2 RETURNING id, fullname, points', [amount, userId]);
 
     // Record negative transaction (admin_id set to user for redemption)
     await client.query(`INSERT INTO points_transactions (admin_id, user_id, amount, reason) VALUES ($1,$2,$3,$4)`, [userId, userId, -Math.abs(amount), reason]);
@@ -81,7 +81,7 @@ export const transferPoints = async (fromUserId, toUserId, amount, reason='') =>
     await client.query('UPDATE users SET points = points - $1 WHERE id = $2', [amount, fromUserId]);
 
     // Add to recipient
-    const { rows: recipientRows } = await client.query('UPDATE users SET points = points + $1 WHERE id = $2 RETURNING *', [amount, toUserId]);
+    const { rows: recipientRows } = await client.query('UPDATE users SET points = points + $1 WHERE id = $2 RETURNING id, fullname, points', [amount, toUserId]);
     if (!recipientRows || recipientRows.length === 0) throw new Error('Recipient not found');
 
     // Record transactions: negative for sender, positive for recipient
@@ -91,8 +91,8 @@ export const transferPoints = async (fromUserId, toUserId, amount, reason='') =>
     await client.query('COMMIT');
 
     // Return updated rows for both users
-    const { rows: updatedSenderRows } = await pool.query('SELECT * FROM users WHERE id = $1', [fromUserId]);
-    const { rows: updatedRecipientRows } = await pool.query('SELECT * FROM users WHERE id = $1', [toUserId]);
+    const { rows: updatedSenderRows } = await pool.query('SELECT id, fullname, points FROM users WHERE id = $1', [fromUserId]);
+    const { rows: updatedRecipientRows } = await pool.query('SELECT id, fullname, points FROM users WHERE id = $1', [toUserId]);
 
     return { sender: updatedSenderRows[0], recipient: updatedRecipientRows[0] };
   } catch (err) {

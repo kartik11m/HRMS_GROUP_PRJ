@@ -330,7 +330,7 @@ function EmployeesPage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-100 w-4 h-4" />
               <input
                 type="text"
-                placeholder="Search employees..."
+                aria-label="Search employees" placeholder="Search employees..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-slate-700 border border-gray-200 dark:border-slate-700 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none dark:text-slate-100"

@@ -5,6 +5,6 @@ import { grantPointsController, getUserPointTransactions } from '../controller/a
 const router = express.Router();
 
 router.post('/users/:id/points', authMiddleware, grantPointsController);
-router.get('/users/:id/points', authMiddleware, getUserPointTransactions);
+router.get('/users/:id/points', authMiddleware, (req,res,next)=>req.user.role==='Admin'||String(req.user.id)===req.params.id?next():res.sendStatus(403), getUserPointTransactions);
 
 export default router;
