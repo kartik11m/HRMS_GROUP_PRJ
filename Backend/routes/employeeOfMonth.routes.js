@@ -1,8 +1,10 @@
+import {awards} from './milestones.js'
 import express from "express"; // router
 import * as EmployeeOfMonthController from "../controller/employeeOfMonth.controller.js";
 import { authMiddleware } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
+awards(router)
 
 // Create new employee of the month with team
 router.post("/", authMiddleware, EmployeeOfMonthController.createEmployeeOfMonth);
