@@ -1,0 +1,67 @@
+.workbody.hr{padding:clamp(16px,3vw,46px)}
+.hr>div.hr{max-width:1280px;margin:auto;overflow-wrap:anywhere}
+.pulse-hr,.hr a{color:var(--accent);font-weight:650}
+.hr-header,.hr-month,.hr nav,.hr button,.hr-card header,.hr-summary,.hr-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hr-header,.hr-card header,.hr-status{justify-content:space-between}
+.hr-header span,.hr-hero span{font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.1em}
+.hr-header span{color:var(--accent)}
+.hr h1{font-size:clamp(32px,3vw,44px);line-height:1.25;letter-spacing:-.055em;font-weight:740}
+.hr h2{font-size:19px;font-weight:660;letter-spacing:-.03em}
+.hr button,.hr small,.hr-month,.hr nav{border-radius:12px;background:var(--soft);color:var(--accent);font-weight:600}
+.hr button{display:inline-flex;justify-content:center;font-size:13px;padding:11px 14px;transition:transform .2s,background .2s}
+.hr button:active{transform:scale(.97)}
+.hr button:hover,.hr button.hr-primary,.hr nav button[aria-pressed=true]{background:#6545dc;color:white;box-shadow:0 4px 14px #5139ae24}
+.hr :is(button,a):focus-visible{outline:3px solid #9885ff;outline-offset:2px}
+.hr svg{width:17px;height:17px}
+.hr nav,.hr-month{background:var(--paper);padding:5px;gap:4px;border:1px solid var(--line)}
+.hr-month button,.hr nav button{background:transparent;color:var(--muted)}
+.hr-month button{padding:10px}
+.hr-month input{min-width:0;width:148px;color:var(--ink);font-size:14px}
+.hr nav{display:grid;grid-template-columns:repeat(4,1fr);margin:22px 0;border-radius:16px}
+.hr nav button{font-size:14px;padding:13px}
+.hr-columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px;min-width:0;animation:hr-enter .32s ease-out}
+.hr-columns>div{min-width:0}
+.hr-card,.hr-hero,.hr-status{background:var(--paper);border:1px solid var(--line);border-radius:21px;box-shadow:0 6px 24px #15153905;margin-bottom:18px;padding:clamp(16px,2vw,26px)}
+.hr-hero{position:relative;isolation:isolate;overflow:hidden;color:white;background:linear-gradient(122deg,#4330a5,#7352df 68%,#8365f6);border:none}
+.hr-hero:after{content:'';position:absolute;inset:-50% -30% 0 52%;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 14px,#ffffff24 15px 16px);z-index:-1;animation:hr-orbit 9s ease-in-out infinite alternate}
+.hr-hero strong{display:block;font-size:clamp(28px,3vw,40px);font-weight:680;letter-spacing:-.045em;margin-top:14px}
+.hr-hero a,.hr-hero p{color:#f1ecff}
+.hr-hero button{background:white;color:#5130bb;min-width:120px}
+.hr-card p,.hr-hero p,.hr-card>a{display:block;margin:9px 0 13px;line-height:1.6;white-space:pre-line}
+.hr-card p{color:var(--muted)}
+.hr-card form,.hr-card label{display:grid;gap:8px;min-width:0}
+.hr-card form{gap:15px;margin-top:14px}
+.hr-card label{font-weight:570;font-size:13px}
+.hr-card :is(input,select,textarea){min-width:0;width:100%;padding:11px;border:1px solid var(--line);background:var(--canvas);border-radius:10px;font:inherit;font-weight:400;color:var(--ink)}
+.hr-card>select{margin-top:16px}
+.hr-card textarea{min-height:85px}
+.hr-card progress{width:100%;height:9px;accent-color:var(--accent)}
+.hr-card small{padding:5px 10px;display:inline-block}
+.hr-card small:is([data-state=Approved],[data-state=Acknowledged]){background:#d9f8ed;color:#116348}
+.hr-card small[data-state=Pending]{background:#fff0cb;color:#835112}
+.hr-row{padding-top:17px;margin-top:17px;border-top:1px solid var(--line);animation:hr-enter .35s both}
+.hr-summary{margin:18px 0;color:var(--muted);font-size:12px;gap:6px}
+.hr-summary span{border-radius:12px;background:var(--canvas);flex:1;padding:12px}
+.hr-summary b{display:block;font-size:20px;color:var(--ink)}
+.hr-status{position:sticky;top:10px;z-index:5;box-shadow:0 6px 28px #1007401a;padding:12px 20px}
+.hr-status[role=alert]{border-color:#ef8071}
+.hr-empty,.hr-loading{text-align:center;padding:26px 12px;background:var(--canvas);border-radius:14px}
+.hr-loading{margin:5%;animation:hr-enter .75s alternate infinite}
+.dark .hr{color-scheme:dark}
+@keyframes hr-enter{from{opacity:.2;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes hr-orbit{to{transform:translate(-6%,9%) scale(1.15)}}
+@media(max-width:820px){
+ .hr-columns{grid-template-columns:minmax(0,1fr);gap:0}
+ .hr nav{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0}
+ .hr nav button{padding:11px 5px;font-size:13px;gap:6px}
+ .hr-month{max-width:100%;flex-wrap:nowrap}
+ .hr-header{gap:16px}
+ .hr-card input,.hr-card select,.hr-card textarea{font-size:16px}
+ .hr-summary span{padding:9px}
+}
+
+.hr-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:18px;text-align:center}
+.hr-calendar span{font-weight:600;color:var(--muted);font-size:12px;padding-bottom:5px}
+.hr-calendar button{padding:9px 0;background:var(--canvas);color:var(--muted);border-radius:9px}
+.hr-calendar button[data-active=true]{background:var(--soft);color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+.hr-calendar button[aria-pressed=true],.hr-calendar button:hover{background:#6545dc;color:white}
