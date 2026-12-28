@@ -1,6 +1,6 @@
 import {routeTenant,byEmail,initDirectory,tenant} from './db/tenant.js'
 import enrollment from './routes/enrollment.js'
-import {validate,observe,mailer,mailEnabled} from './operations.js'
+import {health,validate,observe,mailer,mailEnabled} from './operations.js'
 import {bindOrganization} from './db/db.js'
 import express from "express";
 import cors from "cors";
@@ -41,7 +41,12 @@ if(!process.env.JWT_SECRET){
   process.env.JWT_SECRET=randomBytes(32).toString('hex')
 }
 app.get('/health/ready',async(req,res)=>{
-  try{await pool.query('SELECT session_version FROM users LIMIT 0');res.json({ready:true})}
+  if(health.draining)return res.status(503).json({ready:false})
+  try{
+   const check=await pool.query("SELECT u.session_version FROM public.saas_overview s LEFT JOIN public.users u ON false WHERE s.workspace='public'")
+   if(!check.rowCount)throw Error('Workspace unavailable')
+   res.json({ready:true})
+  }
   catch{res.status(503).json({ready:false})}
 })
 // CORS + Private Network Access (PNA) handling
@@ -54,7 +59,7 @@ app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Access-Control-Request-Private-Network, X-Requested-With');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Platform-Ticket, Access-Control-Request-Private-Network, X-Requested-With');
   }
   // Handle PNA preflight
   if (req.method === 'OPTIONS') {

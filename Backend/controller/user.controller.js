@@ -370,7 +370,8 @@ export const addUser = async (req, res) => {
             user: directoryProfile(newUser,true)
         });
     } catch (error) {
-        console.error("❌ Add User Error:", error.message);
+        if(error.code==='P5001')return res.status(409).json({message:'No seats remaining. Check your subscription.'})
+        console.error("Add User Error:", error.code);
         if (error.message === "User already exists") {
             return res.status(400).json({ message: "User already exists" });
         }

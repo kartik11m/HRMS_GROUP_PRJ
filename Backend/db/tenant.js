@@ -55,6 +55,8 @@ export async function initDirectory(){
  INSERT INTO public.workspaces VALUES('public','Dayflow',encode(gen_random_bytes(16),'hex')) ON CONFLICT DO NOTHING;
  `.replace("encode(gen_random_bytes(16),'hex')","replace(gen_random_uuid()::text,'-','')"))
 
+ const scripts=['platform.sql','platform-init.sql'].map(file=>readFileSync(new URL('../ops/'+file,import.meta.url),'utf8'))
+ await rootPool.query(scripts.join('\n'))
  // Install the same additive tables for workspaces created before this release.
  const ddl=readFileSync(new URL('../ops/schema.sql',import.meta.url),'utf8').split('-- Workspace onboarding')[1]+readFileSync(new URL('../ops/alerts.sql',import.meta.url),'utf8')
  const {rows}=await rootPool.query('SELECT workspace FROM public.workspaces')

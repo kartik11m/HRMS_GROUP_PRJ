@@ -35,6 +35,8 @@ async function request(req,res){
  }else{
   const {rows:[org]}=await rootPool.query(invite?'SELECT * FROM public.workspaces WHERE workspace=$1':'SELECT * FROM public.workspaces WHERE code=$1',[invite?tenant():String(req.body.code||'').trim()])
   if(!org)return res.status(400).json({message:'Check the company code with your administrator.'})
+  const seats=await rootPool.query('SELECT 1 FROM public.saas_overview WHERE workspace=$1 AND seats<seat_limit',[org.workspace])
+  if(!seats.rowCount)return res.status(409).json({message:'This company has reached its seat limit. Contact its administrator.'})
   workspace=org.workspace
   company=org.name
  }
@@ -88,6 +90,7 @@ router.post('/complete',limit,wrap(async(req,res)=>{
   res.status(201).json({ok:true})
  }catch(err){
   await db.query('ROLLBACK')
+  if(err.code==='P5001')return res.status(409).json({message:'No seats remaining. Ask your administrator to increase capacity.'})
   if(err.code==='23505')return res.status(409).json({message:'This email already has a workspace. Sign in instead.'})
   throw err
  }finally{db.release()}

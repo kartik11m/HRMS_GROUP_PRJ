@@ -1,3 +1,4 @@
+import {Link} from 'react-router-dom'
 import {useState,useEffect} from 'react'
 import {api} from '../services/api'
 export default function Access(){
@@ -9,7 +10,7 @@ export default function Access(){
   const {role,manager}=Object.fromEntries(new FormData(e.currentTarget))
   try{await api('workspace/access/'+id,{method:'PUT',body:{role,manager:role==='Employee'&&manager?Number(manager):null}});notify('Saved. This member must sign in again.');load()}catch(err){notify(err.message)}
  }
- return <div className="df-inner"><Invitations/><BulkInvite/><section className="df-card"><h2>Roles and reporting lines</h2>
+ return <div className="df-inner"><p className="mb-4"><Link className="font-semibold" to="/subscription">Check available seats →</Link></p><Invitations/><BulkInvite/><section className="df-card"><h2>Roles and reporting lines</h2>
  <p>Managers assign work to direct reports. Administrators manage hiring and access.</p>
  <p role="status">{msg}</p>
  {data?.members.map(m=><form key={m.id+m.role+String(m.manager_id)} className="line-item" onSubmit={e=>save(e,m.id)}>

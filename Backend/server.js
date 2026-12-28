@@ -1,3 +1,4 @@
+import {health} from './operations.js'
 import {startReminders,signal} from './routes/reminders.js'
 import {tenant,scoped,tokenScope} from './db/tenant.js'
 import { migrateWorkspace } from './db/workspace.js'
@@ -394,6 +395,19 @@ server.on('error', (err) => {
     console.error('Server error:', err);
 });
 if(process.env.MIGRATE_ONLY==='1'){await pool.end();process.exit(0)}
+function drain(){
+ if(health.draining)return
+ health.draining=true
+ const deadline=setTimeout(()=>process.exit(1),25000)
+ deadline.unref()
+ io.close(async()=>{
+  await pool.end()
+  clearTimeout(deadline)
+  process.exit(0)
+ })
+}
+process.once('SIGTERM',drain)
+process.once('SIGINT',drain)
 startReminders()
 startServer().catch(err => {
     console.error('Failed to start server', err);

@@ -1,3 +1,4 @@
+import {Layers,ShieldCheck} from 'lucide-react'
 import {Sparkles,ChartNoAxesCombined,Palette} from 'lucide-react'
 import {useBadge} from '../../services/connect'
 import {Bell,MessagesSquare} from 'lucide-react'
@@ -34,7 +35,8 @@ export default function Sidebar({company}){
  const links=[
   ['Daily planner','home',Sunrise],['Dashboard','dashboard',LayoutGrid],
   ['Ask Dayflow','assistant',Sparkles],...(user.role==='Employee'?[]:[['Workforce insights','insights',ChartNoAxesCombined]]),
-  ...(user.role==='Admin'?[['Brand & FAQs','branding',Palette]]:[]),
+  ...(user.role==='Admin'?[['Brand & FAQs','branding',Palette],['Subscription','subscription',Layers]]:[]),
+  ...(user.platformEligible?[['Platform','platform',ShieldCheck]]:[]),
   ['Inbox','inbox',Bell],['HR center','hr',BriefcaseBusiness],['Assigned tasks',user.role==='Admin'?'admin/tasks':'profile/tasks',CircleCheck],
   ['Chat','chat',MessageSquare],['Groups','groups',MessagesSquare],['Events','event',CalendarDays],['Team feed','feed',Newspaper],
   ['Employees','employees',Users],['Recruitment','recruitment',BriefcaseBusiness],

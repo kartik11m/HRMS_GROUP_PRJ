@@ -1,3 +1,4 @@
+import {health} from '../operations.js'
 import pool,{rootPool} from '../db/db.js'
 import {tenant,scoped} from '../db/tenant.js'
 
@@ -13,6 +14,11 @@ export async function deliver(){
   FROM users u LEFT JOIN alert_preferences p ON p.owner=u.id WHERE upper(u.status)='ACTIVE'
  ), candidates(owner,title,link,key) AS (
   SELECT owner,title,'/inbox','custom:'||id FROM due
+  UNION ALL
+  SELECT u.id,CASE WHEN s.ends<=now() THEN 'Your term ended. Starter capacity now applies.' ELSE 'Your '||s.tier||' term ends within seven days.' END,
+   '/subscription','subscription:'||extract(epoch FROM s.ends)||CASE WHEN s.ends<=now() THEN ':ended' ELSE ':soon' END
+  FROM public.saas_subscriptions s CROSS JOIN users u WHERE s.workspace=$1 AND u.role='Admin' AND upper(u.status)='ACTIVE'
+   AND s.ends BETWEEN now()-interval '7 days' AND now()+interval '7 days'
   UNION ALL
   SELECT p.id,CASE WHEN t.due_date=p.local_time::date THEN 'Due today: ' ELSE 'Due tomorrow: ' END||t.title,
    '/dashboard?task='||t.id,'task:'||t.id||':'||t.due_date||':'||p.local_time::date
@@ -30,19 +36,22 @@ export async function deliver(){
  INSERT INTO inbox_items(owner,category,title,link,unique_key)
  SELECT owner,'Reminders',title,link,key FROM candidates c
  WHERE NOT EXISTS (SELECT FROM inbox_items n WHERE n.owner=c.owner AND n.unique_key=c.key)
- ON CONFLICT(owner,unique_key) DO NOTHING RETURNING owner`)
+ ON CONFLICT(owner,unique_key) DO NOTHING RETURNING owner`,[tenant()])
  if(rows.length)signal([...new Set(rows.map(r=>r.owner))])
  return rows.length
 }
 export function startReminders(){
  let busy=false
  async function run(){
-  if(busy)return
+  if(busy||health.draining)return
   busy=true
   try{
    const {rows}=await rootPool.query('SELECT workspace FROM public.workspaces')
-   for(const r of rows)await scoped(r.workspace,deliver).catch(e=>console.error('Reminder delivery failed',e.code))
-  }catch(e){console.error('Reminder schedule failed',e.code)}
+   let failed=0
+   for(const r of rows)await scoped(r.workspace,deliver).catch(e=>{failed++;console.error('Reminder delivery failed',e.code)})
+   health.reminders=new Date()
+   health.reminderFailures=failed
+  }catch(e){health.reminderFailures++;console.error('Reminder schedule failed',e.code)}
   finally{busy=false}
  }
  run()

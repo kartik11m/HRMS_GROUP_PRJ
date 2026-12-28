@@ -17,7 +17,7 @@ export default function ProtectedRoute({children}){
     const previous=JSON.parse(localStorage.getItem('user')||'{}')
     localStorage.setItem('user',JSON.stringify({...previous.id===me.id?previous:{},...me}))
     window.dispatchEvent(new Event('user-updated'))
-    setSession({token,role:me.role})
+    setSession({token,role:me.role,platform:me.platformEligible})
    }catch{if(!controller.signal.aborted)setSession({error:true})}
   }
   check()
@@ -28,7 +28,8 @@ export default function ProtectedRoute({children}){
  if(!token)return <Navigate to="/login" state={{destination:pathname}} replace/>
  if(session?.error)return <main className="account"><section className="account-card"><h1>Connection lost</h1><button onClick={()=>retry(n=>n+1)}>Try again</button></section></main>
  if(session?.token!==token)return <div className="day-loading" role="status">Opening your workspace…</div>
+ if(!session.platform&&/^\/platform/i.test(pathname))return <Navigate to="/dashboard" replace/>
  if(session.role==='Employee'&&/^\/insights/i.test(pathname))return <Navigate to="/dashboard" replace/>
- if(session.role!=='Admin'&&/^\/(admin\/|archived-users|recruitment\/\w|access|branding)/i.test(pathname))return <Navigate to="/dashboard" replace/>
+ if(session.role!=='Admin'&&/^\/(admin\/|archived-users|recruitment\/\w|access|branding|subscription)/i.test(pathname))return <Navigate to="/dashboard" replace/>
  return children
 }

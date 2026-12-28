@@ -1,5 +1,6 @@
 import './App.css'
 const Account=lazy(()=>import('./pages/Account'))
+const Plans=lazy(()=>import('./pages/Plans'))
 const Studio=lazy(()=>import('./pages/Studio'))
 const Inbox=lazy(()=>import('./pages/Inbox'))
 const Groups=lazy(()=>import('./pages/Groups'))
@@ -67,6 +68,8 @@ function App() {
         <Suspense fallback={<div className="day-loading" role="status">Loading Dayflow…</div>}><Routes>
           <Route path="/account/:purpose" element={<Account/>}/>
           {['assistant','insights','branding'].map(page=><Route key={page} path={'/'+page} element={<ProtectedRoute><Layout><Studio key={page} page={page}/></Layout></ProtectedRoute>}/>)}
+          <Route path="/subscription" element={<ProtectedRoute><Layout><Plans key="subscription"/></Layout></ProtectedRoute>}/>
+          <Route path="/platform" element={<ProtectedRoute><Layout><Plans key="platform" platform/></Layout></ProtectedRoute>}/>
           <Route path="/inbox" element={<ProtectedRoute><Layout><Inbox/></Layout></ProtectedRoute>}/>
           <Route path="/groups" element={<ProtectedRoute><Layout><Groups/></Layout></ProtectedRoute>}/>
           <Route path="/hr" element={<ProtectedRoute><Layout><HR/></Layout></ProtectedRoute>}/>

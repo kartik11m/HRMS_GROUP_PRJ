@@ -37,6 +37,7 @@ export function validate(env){
  if(env.MAIL_DISABLED!=='true'&&!mailEnabled(env))throw Error('Missing mail configuration')
  if(!/^[a-z0-9-]{2,48}$/.test(env.ORG_ID)||env.JWT_SECRET.length<32||env.METRICS_TOKEN.length<32||env.LOCAL_MAIL==='1'||env.ALLOW_SIGNUP==='true'||!/^https:\/\//.test(env.FRONTEND_ORIGIN)||new URL(env.FRONTEND_ORIGIN).origin!==env.FRONTEND_ORIGIN)throw Error('Invalid production configuration')
 }
+export const health={requests:0,errors:0,seconds:0,draining:false,reminders:null,reminderFailures:0}
 export function observe(app){
  let requests=0,errors=0,seconds=0
  app.get('/health/live',(req,res)=>res.json({alive:true}))
@@ -51,6 +52,7 @@ export function observe(app){
    const elapsed=performance.now()-start
    seconds+=elapsed/1000
    if(res.statusCode>=500)errors++
+   Object.assign(health,{requests,seconds,errors})
    if(res.statusCode>=500||elapsed>2000)console.warn(JSON.stringify({org:process.env.ORG_ID,status:res.statusCode,method:req.method,route:req.route?.path,ms:Math.round(elapsed)}))
   })
   next()

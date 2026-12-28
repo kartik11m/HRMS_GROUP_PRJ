@@ -1,3 +1,4 @@
+import subscriptions,{eligible} from './subscriptions.js'
 import studio from './studio.js'
 import connect from './connect.js'
 import hr from './hr.js'
@@ -11,14 +12,15 @@ const admin=authorizeRoles('Admin')
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next)
 router.use(authenticate,(req,res,next)=>{res.set('Cache-Control','no-store');next()})
 
+router.use('/subscriptions',admin,subscriptions)
 router.use('/studio',studio)
 router.use('/connect',connect)
 router.use('/hr',hr)
 router.use('/people',people)
-router.get('/me',(req,res)=>{
+router.get('/me',wrap(async(req,res)=>{
   const {id,fullname,email,department,role,profile_picture,job_title,verified_at,points,manager_id}=req.user
-  res.json({id,fullname,email,department,role,profile_picture,job_title,verified_at,points,manager_id})
-})
+  res.json({id,fullname,email,department,role,profile_picture,job_title,verified_at,points,manager_id,platformEligible:await eligible(req)})
+}))
 
 router.get('/today',wrap(async(req,res)=>{
   const {id,role,dashboard}=req.user
