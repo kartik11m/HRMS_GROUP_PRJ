@@ -45,18 +45,18 @@ export const createTask = async (title, description = '', assigned_to = null, cr
 export const getTasks = async (assignedTo = null) => {
   // Join to users to get basic creator/assignee names for UI convenience
   if (assignedTo) {
-    const query = `SELECT t.*, a.fullname AS assigned_to_name, c.fullname AS created_by_name FROM tasks t LEFT JOIN users a ON t.assigned_to = a.id LEFT JOIN users c ON t.created_by = c.id WHERE t.assigned_to = $1 ORDER BY t.due_date NULLS LAST, t.created_at DESC`;
+    const query = `SELECT t.*, t.due_date::text AS deadline, a.fullname AS assigned_to_name, c.fullname AS created_by_name FROM tasks t LEFT JOIN users a ON t.assigned_to = a.id LEFT JOIN users c ON t.created_by = c.id WHERE t.assigned_to = $1 ORDER BY t.due_date NULLS LAST, t.created_at DESC`;
     const { rows } = await pool.query(query, [assignedTo]);
     return rows;
   }
 
-  const query = `SELECT t.*, a.fullname AS assigned_to_name, c.fullname AS created_by_name, cb.fullname AS certified_by_name FROM tasks t LEFT JOIN users a ON t.assigned_to = a.id LEFT JOIN users c ON t.created_by = c.id LEFT JOIN users cb ON t.certified_by = cb.id ORDER BY t.due_date NULLS LAST, t.created_at DESC`;
+  const query = `SELECT t.*, t.due_date::text AS deadline, a.fullname AS assigned_to_name, c.fullname AS created_by_name, cb.fullname AS certified_by_name FROM tasks t LEFT JOIN users a ON t.assigned_to = a.id LEFT JOIN users c ON t.created_by = c.id LEFT JOIN users cb ON t.certified_by = cb.id ORDER BY t.due_date NULLS LAST, t.created_at DESC`;
   const { rows } = await pool.query(query);
   return rows;
 };
 
 export const getTaskById = async (id) => {
-  const query = `SELECT t.*, a.fullname AS assigned_to_name, c.fullname AS created_by_name FROM tasks t LEFT JOIN users a ON t.assigned_to = a.id LEFT JOIN users c ON t.created_by = c.id WHERE t.id = $1`;
+  const query = `SELECT t.*, t.due_date::text AS deadline, a.fullname AS assigned_to_name, c.fullname AS created_by_name FROM tasks t LEFT JOIN users a ON t.assigned_to = a.id LEFT JOIN users c ON t.created_by = c.id WHERE t.id = $1`;
   const { rows } = await pool.query(query, [id]);
   return rows[0];
 };

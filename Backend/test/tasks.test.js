@@ -20,5 +20,12 @@ export async function verifyTasks(host,admin,worker,other){
  const certified=await task(admin,'PUT',path,{status:'completed'})
  assert.equal(certified.certified_by,1)
  assert.ok(certified.certified_at)
+ const reopened=await task(worker,'PUT',path,{percent_completed:45})
+ assert.equal(reopened.status,'in_progress')
+ assert.equal(reopened.certified_at,null)
+ await task(worker,'PUT',path,{assigned_to:1},403)
+ const edited=await task(admin,'PUT',path,{title:'Check notes',due_date:'2030-01-01'})
+ assert.equal(edited.title,'Check notes')
+ assert.equal((await task(worker,'GET','')).find(t=>t.id===record.id).deadline,'2030-01-01')
  console.log('Task assignment, visibility, completion and certification passed')
 }
