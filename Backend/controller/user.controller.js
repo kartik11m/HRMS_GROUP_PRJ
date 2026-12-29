@@ -12,7 +12,7 @@ function archiveSummary(row){
 import {tenant} from '../db/tenant.js'
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { findUserByEmail, findUserById, getAllUsers as getAllUsersModel, archiveUserById, getArchivedUsers } from "../models/user.model.js";
+import { findUserByEmail, findUserById, getAllUsers as getAllUsersModel, getArchivedUsers } from "../models/user.model.js";
 import { createUserService, updateUserService } from "../services/user.service.js";
 import { addToken } from "../models/blacklistedTokens.js";
 import pool from "../db/db.js";
@@ -146,7 +146,7 @@ export const getAllUsers = async (req, res) => {
         const users = await getAllUsersModel();
         const now = new Date();
         // Derive status from admin-set status or last_activity timestamps
-        const normalized = users.map(u => {
+        const normalized = users.filter(u=>u.status?.toUpperCase()!=="RESIGNED").map(u => {
             const raw = (u.status || '').toString().trim().toUpperCase();
             // If admin explicitly set INACTIVE or RESIGNED, respect it (manual disabling / resignation)
             if (raw === 'INACTIVE' || raw === 'RESIGNED') return { ...u, status: raw, raw_status: raw };
@@ -289,26 +289,9 @@ export const updateUser = async (req, res) => {
             return res.status(400).json({ message: "No updates provided" });
         }
 
-        // If status is set to Resigned, archive and delete user
-        if (updates.status && updates.status.toString().trim().toUpperCase() === 'RESIGNED') {
-            const reason = updates.resignation_reason || null;
-            try {
-                const archived = await archiveUserById(id, reason, req.user ? req.user.id : null);
-                // Ensure presence map clears this user
-                if (global && global.onlineUsers) global.onlineUsers.delete(String(id));
-                if (global && global.io) global.io.emit('presence:update', { userId: String(id), status: 'RESIGNED', last_activity: archived.resigned_at || null });
-                // If it's self resign, blacklist token to force logout
-                const isSelf = req.user && String(req.user.id) === String(id);
-                if (isSelf && req.token) {
-                    try { await addToken(req.token); } catch (e) { console.warn('Failed to blacklist token after resignation', e); }
-                }
-                return res.status(200).json({ message: 'User archived', archived:archiveSummary(archived) });
-            } catch (err) {
-                console.error('Failed to archive user', err);
-                return res.status(500).json({ message: 'Failed to archive user' });
-            }
-        }
-
+        if ('status' in updates && !['ACTIVE','INACTIVE'].includes(updates.status))
+            return res.status(409).json({message:'Use Employee exits to manage resignations.'});
+        if (isSelf && updates.status==='INACTIVE') return res.status(409).json({message:'You cannot disable yourself.'});
         const updatedUser = await updateUserService(id, updates);
         
         // If status was updated, broadcast to connected clients
@@ -392,20 +375,4 @@ export const getArchivedUsersController = async (req, res) => {
     }
 };
 
-// Admin: Delete User
-export const deleteUser = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const query = "DELETE FROM users WHERE id = $1 RETURNING id";
-        const { rows } = await pool.query(query, [id]);
-
-        if (rows.length === 0) {
-            return res.status(404).json({ message: "User not found" });
-        }
-
-        res.json({ message: "User deleted successfully" });
-    } catch (error) {
-        console.error("❌ Delete User Error:", error.message);
-        res.status(500).json({ message: "Internal Server Error" });
-    }
-};
+export const deleteUser = (req,res) => res.status(409).json({message:'Use Employee exits to request account deletion.'});

@@ -1,0 +1,43 @@
+.exit-page{max-width:1450px;margin:auto;padding:clamp(15px,3vw,46px);color:var(--ink);font-size:14px;container-type:inline-size}
+.exit-page header{position:relative;overflow:hidden;border-radius:25px;background:radial-gradient(ellipse at 90% 120%,#ffd0ad,transparent 40%),linear-gradient(112deg,#251a60,#6848d5 68%,#ad96ff);padding:clamp(24px,4cqw,48px);color:white}
+.exit-page header>div:first-child{width:70%;position:relative;z-index:1}
+.exit-page h1{font-size:clamp(30px,4cqw,46px);letter-spacing:-.045em;font-weight:750;line-height:1.15;margin:14px 0}
+.exit-page p{color:var(--muted);line-height:1.6;white-space:pre-wrap}
+.exit-page header p{color:#eeeaff;margin:0 0 18px}
+.exit-page small,.exit-page [role=status]{display:flex;gap:7px;align-items:center;font-weight:650;font-size:13px}
+.exit-flight{position:absolute;right:8%;top:50%;transform:translateY(-50%);border:2px dashed #ffffff77;border-radius:50%;padding:38px;box-shadow:0 0 0 32px #ffffff10,0 0 0 66px #ffffff10,0 0 0 105px #ffffff09}
+.exit-flight svg{height:clamp(68px,10cqw,145px);width:auto;color:white;fill:#ffe0a3;stroke-width:1;filter:drop-shadow(0 14px 12px #32196f55);animation:exit-glide 5s ease-in-out infinite}
+.exit-page :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:11px;padding:11px 15px;background:var(--soft);color:var(--accent);font-weight:650;transition:transform .22s,box-shadow .22s;cursor:pointer}
+.exit-page button:disabled{opacity:.55;cursor:default}
+.exit-page :is(button:enabled,a):hover{transform:translateY(-2px);box-shadow:0 6px 15px #42368820}
+.exit-page header button{background:white;color:#5432be}
+.exit-grid{display:grid;grid-template-columns:minmax(230px,30%) minmax(0,1fr);gap:22px;margin-top:24px;align-items:start}
+.exit-page :is(aside,.exit-body){border:1px solid var(--line);padding:clamp(17px,2.6cqw,32px);background:var(--paper);border-radius:21px;overflow-wrap:anywhere;box-shadow:0 10px 28px #22195405}
+.exit-page :is(aside,article,form,section,.exit-body,label){display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
+.exit-page aside{padding:18px;gap:10px;max-height:75dvh;overflow:auto}
+.exit-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.exit-page h2,.exit-page h3{font-weight:700;font-size:21px;letter-spacing:-.025em}
+.exit-page h3,.exit-page aside h2{font-size:17px}
+.exit-page label{gap:7px;font-weight:600}
+.exit-page :is(input,select,textarea){font-weight:400;border:1px solid var(--line);border-radius:11px;background:var(--canvas);color:var(--ink);padding:12px;min-width:0;width:100%}
+.exit-page textarea{min-height:90px;resize:vertical}
+.exit-page .exit-item{display:grid;text-align:left;justify-content:stretch;background:transparent;color:var(--ink);padding:13px}
+.exit-page .exit-item[aria-pressed=true]{background:var(--soft);box-shadow:inset 3px 0 var(--accent)}
+.exit-item span,.exit-page details p{font-size:13px;color:var(--muted)}
+.exit-page article small,.exit-page [role=status],.exit-empty svg{color:var(--accent)}
+.exit-page :is(section,details,article>form){border-top:1px solid var(--line);padding:18px 0 6px}
+.exit-page :is(button[value],section>button){color:white;background:#6543d7}
+.exit-page button[value=Reject],.exit-page [role=alert]{background:#fff0ef;color:#a72e2e;padding:12px;border-radius:12px}
+.exit-dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;text-transform:capitalize}
+.exit-dates span{background:var(--canvas);border-radius:14px;padding:15px;color:var(--muted);font-size:13px}
+.exit-dates b{display:block;color:var(--ink);margin-top:7px;font-size:15px}
+.exit-page summary{cursor:pointer;font-weight:600;margin-bottom:10px}
+.exit-page .exit-empty{border:none}
+.exit-empty ol{padding-left:24px;list-style:decimal;line-height:2.4}
+.exit-empty li::marker{color:var(--accent);font-weight:bold}
+.exit-page :is(article,.exit-body>form){animation:exit-show .3s ease-out}
+@keyframes exit-glide{50%{transform:translate(7px,-9px) rotate(6deg)}}
+@keyframes exit-show{from{opacity:0;transform:translateY(8px)}}
+@container(max-width:720px){.exit-grid{grid-template-columns:1fr;gap:14px}.exit-page aside{max-height:230px}.exit-flight{right:0;padding:16px}.exit-page header>div:first-child{width:75%}}
+@container(max-width:460px){.exit-flight{display:none}.exit-page header>div:first-child{width:100%}}
+@media(prefers-reduced-motion:reduce){.exit-page *{animation:none!important;transition:none!important}}

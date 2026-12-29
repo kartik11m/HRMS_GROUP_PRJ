@@ -50,13 +50,12 @@ export default function EmployeesPage(){
  },[rev,me.id])
  async function manage(action){
   const u=chosen
-  const message={delete:'Permanently delete this employee?',Resigned:'Archive this employee and remove their account?',ACTIVE:'Enable account access?',INACTIVE:'Disable account access?'}
+  const message={ACTIVE:'Enable account access?',INACTIVE:'Disable account access?'}
   if(!confirm(u.fullname+' · '+message[action]))return
-  const reason=action==='Resigned'?prompt('Reason for resignation (optional)'):''
-  if(reason===null)return
+
   wait(true)
   try{
-   await api('users/'+u.id,action==='delete'?{method:'DELETE'}:{method:'PUT',body:{status:action,...(reason?{resignation_reason:reason}:{})}})
+   await api('users/'+u.id,{method:'PUT',body:{status:action}})
    reload(n=>n+1)
   }catch(e){warn(e.message)}finally{wait(false);menu.current.close()}
  }
@@ -99,8 +98,7 @@ export default function EmployeesPage(){
  {chosen&&<><header><h2>{chosen.fullname}</h2><button disabled={busy} aria-label="Close" onClick={()=>menu.current.close()}><X/></button></header>
  <Link to="/access">Manage role and reporting line <ArrowUpRight/></Link>
  <button disabled={busy} onClick={()=>manage(disabled(chosen)?'ACTIVE':'INACTIVE')}>{disabled(chosen)?'Enable':'Disable'} account</button>
- <button disabled={busy} onClick={()=>manage('Resigned')}>Mark resigned</button>
- <button className="pp-danger" disabled={busy} onClick={()=>manage('delete')}>Delete employee</button></>}
+ <Link to={"/exits?member="+chosen.id}>Start exit or account deletion <ArrowUpRight/></Link></>}
  </dialog>
  {adding&&<AddEmployeeModal isOpen onClose={()=>add(false)} onUserAdded={()=>reload(n=>n+1)}/>}
  </div>

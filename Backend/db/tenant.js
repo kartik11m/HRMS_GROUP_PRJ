@@ -51,7 +51,7 @@ export async function initDirectory(){
  RETURN NEW;
  END $$;
  CREATE OR REPLACE TRIGGER index_member AFTER INSERT OR DELETE ON public.users FOR EACH ROW EXECUTE FUNCTION public.index_member();
- INSERT INTO public.member_directory SELECT lower(email),'public' FROM public.users ON CONFLICT DO NOTHING;
+ INSERT INTO public.member_directory SELECT lower(email),'public' FROM public.users WHERE upper(status)<>'RESIGNED' ON CONFLICT DO NOTHING;
  INSERT INTO public.workspaces VALUES('public','Dayflow',encode(gen_random_bytes(16),'hex')) ON CONFLICT DO NOTHING;
  `.replace("encode(gen_random_bytes(16),'hex')","replace(gen_random_uuid()::text,'-','')"))
 

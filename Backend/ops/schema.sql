@@ -504,3 +504,30 @@ CREATE TABLE IF NOT EXISTS video_calls (
  CHECK (starts<ends AND host=ANY(participants) AND cardinality(participants) BETWEEN 2 AND 6)
 );
 CREATE INDEX IF NOT EXISTS video_calls_upcoming ON video_calls(ends) WHERE ended IS NULL;
+
+-- Employee exits retain employment records separately from login credentials.
+CREATE TABLE IF NOT EXISTS staff_exits (
+ id serial PRIMARY KEY, member integer NOT NULL REFERENCES users(id),
+ kind text NOT NULL, state text NOT NULL DEFAULT 'Pending',
+ submitted date NOT NULL DEFAULT current_date, last_day date NOT NULL, reason text NOT NULL,
+ decision text DEFAULT '', reviewer integer, assets text DEFAULT '', handover text DEFAULT '',
+ settlement jsonb, letters jsonb, closed_at timestamptz, revision integer DEFAULT 0,
+ history jsonb NOT NULL DEFAULT '[]'
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_open_exit ON staff_exits(member) WHERE state IN ('Pending','Approved');
+CREATE OR REPLACE FUNCTION guard_staff_exit() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF OLD.role='Admin' AND upper(OLD.status) NOT IN ('RESIGNED','INACTIVE') AND
+ (TG_OP='DELETE' OR NEW.role<>'Admin' OR upper(NEW.status) IN ('RESIGNED','INACTIVE')) THEN
+  PERFORM pg_advisory_xact_lock(hashtext(TG_TABLE_SCHEMA||'.exit'));
+  IF NOT EXISTS(SELECT 1 FROM users WHERE role='Admin' AND id<>OLD.id AND upper(status) NOT IN ('RESIGNED','INACTIVE')) THEN
+   RAISE EXCEPTION 'Keep at least one active administrator' USING ERRCODE='P5010';
+  END IF;
+ END IF;
+ IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+ IF upper(OLD.status)='RESIGNED' AND (NEW.status IS DISTINCT FROM OLD.status OR NEW.role IS DISTINCT FROM OLD.role) THEN
+  RAISE EXCEPTION 'Closed employment record' USING ERRCODE='P5011';
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER protect_staff_exit BEFORE UPDATE OF role,status OR DELETE ON users FOR EACH ROW EXECUTE FUNCTION guard_staff_exit();

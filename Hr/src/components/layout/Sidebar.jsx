@@ -50,7 +50,7 @@ export default function Sidebar({company}){
    ...(user.role==='Employee'?[]:[['Workforce insights','insights',ChartNoAxesCombined]])
   ]],
   ['Account',[
-   ['Profile','profile',User],['Settings','settings',Settings],
+   ['Profile','profile',User],['Settings','settings',Settings],[user.role==='Admin'?'Employee exits':'My exit','exits',BriefcaseBusiness],
    ...(user.role==='Admin'?[['Access','access',Users],['Brand & FAQs','branding',Palette],['Subscription','subscription',Layers]]:[]),
    ...(user.platformEligible?[['Platform','platform',ShieldCheck]]:[])
   ]]

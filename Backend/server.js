@@ -53,6 +53,7 @@ global.dayflowSignal=(room,ids)=>{
  if(ids?.length===0)return
  io.to(ids?ids.map(id=>room+':inbox:'+id):room).emit('inbox:refresh')
 }
+global.closeEmployee=id=>io.in(tenant()+':inbox:'+id).disconnectSockets(true)
 global.io={emit:(...args)=>io.to(tenant()).emit(...args)}
 import pool from './db/db.js';
 io.use(async (socket,next)=>{

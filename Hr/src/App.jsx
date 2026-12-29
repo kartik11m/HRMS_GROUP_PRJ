@@ -44,6 +44,7 @@ const Contact=lazy(()=>import('./pages/settings/Contact'))
 const Feedback=lazy(()=>import('./pages/settings/Feedback'))
 const RateApp=lazy(()=>import('./pages/RateApp'))
 const RecruitmentLayout=lazy(()=>import('./pages/recruitment/RecruitmentLayout'))
+const Exits=lazy(()=>import('./pages/Exits'))
 const TasksAdmin=lazy(()=>import('./pages/admin/Tasks'))
 const ProfileTasks=lazy(()=>import('./pages/profile/ProfileTasks'))
 const RedemptionPage=lazy(()=>import('./pages/Redeem'))
@@ -112,6 +113,7 @@ function App() {
           <Route path='/profile/referrals' element={<ProtectedRoute><Layout><ProfileReferrals /></Layout></ProtectedRoute>} />
 
           <Route path="/recruitment/*" element={<ProtectedRoute><Layout><RecruitmentLayout /></Layout></ProtectedRoute>} />
+          <Route path="/exits" element={<ProtectedRoute><Layout><Exits /></Layout></ProtectedRoute>} />
           <Route path="/admin/tasks" element={<ProtectedRoute><Layout><TasksAdmin /></Layout></ProtectedRoute>} />
           <Route path="/profile/tasks" element={<ProtectedRoute><Layout><ProfileTasks /></Layout></ProtectedRoute>} />
           <Route path="/appreciation/new" element={<ProtectedRoute><Layout><CreateAppreciation /></Layout></ProtectedRoute>} />

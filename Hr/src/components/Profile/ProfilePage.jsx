@@ -63,14 +63,6 @@ function Records({id,self,admin}){
    window.dispatchEvent(new Event('tasks-updated'))
   }catch(e){warn(e.message)}finally{wait(false)}
  }
- async function resign(){
-  if(!confirm('Resigning will archive your record, delete your account and sign you out. Continue?'))return
-  const reason=prompt('Reason for resignation (optional)')
-  if(reason===null)return
-  wait(true)
-  try{await api('users/'+id,{method:'PUT',body:{status:'Resigned',resignation_reason:reason}});await logout()}
-  catch(e){warn(e.message);wait(false)}
- }
  const done=tasks?tasks.filter(t=>t.status==='completed').length:0
  const visible=tasks?tasks.filter(t=>(t.status==='completed')===(tab==='Completed')):[]
  const location=[user?.location_city,user?.location_country].filter(Boolean).join(', ')
@@ -92,7 +84,7 @@ function Records({id,self,admin}){
  {user.date_of_joining&&<div><CalendarDays/><span>Joined<b>{user.date_of_joining.slice(0,10)}</b></span></div>}
  </section>
  {self&&<section className="pp-card"><h3>My workspace</h3><div className="pp-flex"><Link to="/profile/files"><FileText/>Documents</Link><Link to="/settings"><Settings/>Settings</Link></div>
- <details><summary>More actions</summary><div className="pp-flex">{links.map(([label,path])=><Link key={path} to={'/profile/'+path}>{label}</Link>)}<button onClick={logout}>Sign out</button><button className="pp-danger" disabled={busy} onClick={resign}>Resign</button></div></details></section>}
+ <details><summary>More actions</summary><div className="pp-flex">{links.map(([label,path])=><Link key={path} to={'/profile/'+path}>{label}</Link>)}<button onClick={logout}>Sign out</button><Link to="/exits">Resign or request account deletion</Link></div></details></section>}
  </div>
  <div>
  {canSee&&<section className="pp-card pp-tasks"><header><h3><ClipboardCheck/>Assignments</h3>

@@ -1,3 +1,4 @@
+import exits from './exits.js'
 import subscriptions,{eligible} from './subscriptions.js'
 import studio from './studio.js'
 import connect from './connect.js'
@@ -12,6 +13,7 @@ const admin=authorizeRoles('Admin')
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next)
 router.use(authenticate,(req,res,next)=>{res.set('Cache-Control','no-store');next()})
 
+router.use('/exits',exits)
 router.use('/subscriptions',admin,subscriptions)
 router.use('/studio',studio)
 import calls from './calls.js'

@@ -83,7 +83,7 @@ export const getDashboardStats = async () => {
             // attrition: count resignations in the month/year from both active users table and archived snapshots
             const attrRes = await pool.query(
                 `SELECT COUNT(*) FROM (
-                    SELECT resigned_at FROM users
+                    SELECT resigned_at FROM users WHERE NOT EXISTS (SELECT FROM archived_users a WHERE a.original_id=users.id)
                     UNION ALL
                     SELECT resigned_at FROM archived_users
                 ) t WHERE resigned_at IS NOT NULL AND EXTRACT(MONTH FROM resigned_at) = $1 AND EXTRACT(YEAR FROM resigned_at) = $2`,
@@ -110,11 +110,11 @@ export const getDashboardStats = async () => {
 export const getOverviewStats = async () => {
     try {
         // 1. Total Employees (Active)
-        const totalEmpQuery = await pool.query("SELECT COUNT(*) FROM users WHERE status != 'Resigned' AND status != 'Inactive'");
+        const totalEmpQuery = await pool.query("SELECT COUNT(*) FROM users WHERE upper(status) NOT IN ('RESIGNED','INACTIVE')");
         const totalEmployees = parseInt(totalEmpQuery.rows[0].count);
 
         // 2. Resigned Employees: include both users marked 'Resigned' *and* archived resignations
-        const resignedQuery = await pool.query("SELECT COUNT(*) FROM users WHERE UPPER(status) = 'RESIGNED'");
+        const resignedQuery = await pool.query("SELECT COUNT(*) FROM users WHERE UPPER(status) = 'RESIGNED' AND NOT EXISTS (SELECT FROM archived_users a WHERE a.original_id=users.id)");
         const resignedInUsers = parseInt(resignedQuery.rows[0].count, 10);
         const archivedResignedQuery = await pool.query("SELECT COUNT(*) FROM archived_users WHERE resigned_at IS NOT NULL");
         const archivedResigned = parseInt(archivedResignedQuery.rows[0].count, 10);
