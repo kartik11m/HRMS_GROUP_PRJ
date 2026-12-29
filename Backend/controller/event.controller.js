@@ -1,253 +1,118 @@
-import {
-    createEvent,
-    getAllEvents,
-    getEventById,
-    updateEvent,
-    deleteEvent,
-    registerAttendee,
-    getEventAttendees,
-    removeAttendee,
-    getUserEvents,
-} from "../models/event.model.js";
+import pool from '../db/db.js'
+import {signal} from '../routes/reminders.js'
 
-// Create a new event
-export const createEventController = async (req, res) => {
-    try {
-        const {
-            title,
-            description,
-            event_date,
-            start_time,
-            end_time,
-            location,
-            event_type,
-            status,
-            max_attendees,
-        } = req.body;
+function requireValue(ok,message='You cannot change this event.',status=403){
+ if(!ok)throw Object.assign(Error(message),{client:status})
+}
+function text(v,max,optional=false){
+ const s=typeof v==='string'?v.trim():''
+ requireValue((optional||s)&&s.length<=max,'Check required fields and their length.',400)
+ return s
+}
+const manages=(user,event)=>user.role==='Admin'||event.created_by===user.id
+const handle=fn=>async(req,res,next)=>{
+ try{await fn(req,res)}catch(e){
+  if(e.client)return res.status(e.client).json({message:e.message})
+  if(['22007','22008','22P02','22003'].includes(e.code))return res.status(400).json({message:'Check the date, time and capacity.'})
+  next(e)
+ }
+}
+const projection=`SELECT e.*,e.event_date::text AS day,u.fullname creator_name,
+ CASE WHEN event_zone IS NOT NULL THEN (event_date+start_time) AT TIME ZONE event_zone END starts,
+ CASE WHEN event_zone IS NOT NULL THEN (event_date+end_time) AT TIME ZONE event_zone END ends,
+ (SELECT count(*)::int FROM event_attendees WHERE event_id=e.id AND rsvp_status='Confirmed') attendee_count,
+ (SELECT count(*)::int FROM event_attendees WHERE event_id=e.id AND rsvp_status='Waitlisted') waiting,
+ (SELECT rsvp_status FROM event_attendees WHERE event_id=e.id AND user_id=$1) response
+ FROM events e LEFT JOIN users u ON u.id=e.created_by`
+const list=mode=>handle(async(req,res)=>{
+ const single=mode==='one'
+ const {rows}=await pool.query(projection+(single?' WHERE e.id=$2':'')+' ORDER BY event_date,start_time,e.id',single?[req.user.id,req.params.id]:[req.user.id])
+ const events=rows.map(({day,...e})=>({...e,event_date:day}))
+ if(single)requireValue(events.length,'Event unavailable.',404)
+ res.json(single?events[0]:mode==='mine'?events.filter(e=>e.response):events)
+})
+export const getAllEventsController=list()
+export const getEventByIdController=list('one')
+export const getUserEventsController=list('mine')
+export const getEventAttendeesController=handle(async(req,res)=>{
+ const {rows:[event]}=await pool.query('SELECT created_by FROM events WHERE id=$1',[req.params.id])
+ requireValue(event&&manages(req.user,event))
+ const {rows}=await pool.query(`SELECT a.user_id,u.fullname,a.rsvp_status FROM event_attendees a
+ JOIN users u ON a.user_id=u.id WHERE a.event_id=$1 ORDER BY a.registered_at,a.id`,[req.params.id])
+ res.json(rows)
+})
 
-        if (!title || !event_date || !start_time || !end_time) {
-            return res.status(400).json({
-                message: "Title, event date, start time, and end time are required",
-            });
-        }
-
-        const event = await createEvent({
-            title,
-            description,
-            event_date,
-            start_time,
-            end_time,
-            location,
-            event_type,
-            status,
-            max_attendees,
-            created_by: req.userId,
-        });
-
-        res.status(201).json({
-            message: "Event created successfully",
-            event,
-        });
-    } catch (error) {
-        console.error("Error creating event:", error);
-        res.status(500).json({ message: "Failed to create event" });
-    }
-};
-
-// Get all events
-export const getAllEventsController = async (req, res) => {
-    try {
-        const events = await getAllEvents();
-        res.json(events);
-    } catch (error) {
-        console.error("Error fetching events:", error);
-        res.status(500).json({ message: "Failed to fetch events" });
-    }
-};
-
-// Get event by ID
-export const getEventByIdController = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const event = await getEventById(id);
-
-        if (!event) {
-            return res.status(404).json({ message: "Event not found" });
-        }
-
-        res.json(event);
-    } catch (error) {
-        console.error("Error fetching event:", error);
-        res.status(500).json({ message: "Failed to fetch event" });
-    }
-};
-
-// Update an event
-export const updateEventController = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const {
-            title,
-            description,
-            event_date,
-            start_time,
-            end_time,
-            location,
-            event_type,
-            status,
-            max_attendees,
-        } = req.body;
-
-        const updated = await updateEvent(id, {
-            title,
-            description,
-            event_date,
-            start_time,
-            end_time,
-            location,
-            event_type,
-            status,
-            max_attendees,
-        });
-
-        if (!updated) {
-            return res.status(404).json({ message: "Event not found" });
-        }
-
-        res.json({
-            success: true,
-            message: "Event updated successfully",
-            event: updated,
-        });
-    } catch (error) {
-        console.error("Error updating event:", error);
-        res.status(500).json({ message: "Failed to update event" });
-    }
-};
-
-// Delete an event
-export const deleteEventController = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const userId = req.user.id;
-        const userRole = req.user.role;
-
-        // Fetch event to check creator
-        const event = await getEventById(id);
-        if (!event) {
-            return res.status(404).json({ message: "Event not found" });
-        }
-
-        // RBAC Check: Only Admin or Creator can delete
-        if (userRole !== 'Admin' && event.created_by !== userId) {
-            return res.status(403).json({ message: "You are not authorized to delete this event" });
-        }
-
-        const deleted = await deleteEvent(id);
-
-        res.json({
-            success: true,
-            message: "Event deleted successfully",
-        });
-    } catch (error) {
-        console.error("Error deleting event:", error);
-        res.status(500).json({ message: "Failed to delete event" });
-    }
-};
-
-// Register user for an event
-import { sendMail } from "../utils/email.js";
-import { findUserById } from "../models/user.model.js";
-
-export const registerAttendeeController = async (req, res) => {
-    try {
-        const { id } = req.params; // event_id
-        const { rsvp_status } = req.body;
-        const user_id = req.userId;
-
-        const attendee = await registerAttendee(id, user_id, rsvp_status || "Confirmed");
-
-        // Fetch event and user details for email
-        const event = await getEventById(id);
-        const user = await findUserById(user_id);
-
-        // Send confirmation email (best-effort)
-        if (user && user.email) {
-            try {
-                const subject = `Registration confirmed: ${event.title}`;
-                const eventDate = event?.event_date ? new Date(event.event_date).toLocaleDateString() : '';
-                const start = event?.start_time || '';
-                const end = event?.end_time || '';
-                const html = `<p>Hi ${user.fullname || ''},</p>
-                    <p>You've successfully registered for <strong>${event.title}</strong>.</p>
-                    <p><strong>Date:</strong> ${eventDate}</p>
-                    <p><strong>Time:</strong> ${start} ${end ? ` - ${end}` : ''}</p>
-                    <p><strong>Location:</strong> ${event.location || 'TBD'}</p>
-                    <p>RSVP status: ${rsvp_status || 'Confirmed'}</p>
-                    <p>Thank you,<br/>HRMS Team</p>`;
-
-                await sendMail({ to: user.email, subject, html });
-                console.log(`Event registration email sent to ${user.email}`);
-            } catch (err) {
-                console.error('Failed to send registration email:', err);
-            }
-        }
-
-        res.status(201).json({
-            message: "Successfully registered for event",
-            attendee,
-        });
-    } catch (error) {
-        console.error("Error registering attendee:", error);
-        if (error.code === "23503") {
-            return res.status(404).json({ message: "Event not found" });
-        }
-        res.status(500).json({ message: "Failed to register for event" });
-    }
-};
-
-// Get attendees for an event
-export const getEventAttendeesController = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const attendees = await getEventAttendees(id);
-
-        res.json(attendees);
-    } catch (error) {
-        console.error("Error fetching attendees:", error);
-        res.status(500).json({ message: "Failed to fetch attendees" });
-    }
-};
-
-// Remove attendee from event
-export const removeAttendeeController = async (req, res) => {
-    try {
-        const { id, userId } = req.params; // event_id and user_id
-        const removed = await removeAttendee(id, userId);
-
-        if (!removed) {
-            return res.status(404).json({ message: "Attendee registration not found" });
-        }
-
-        res.json({
-            success: true,
-            message: "Attendee removed successfully",
-        });
-    } catch (error) {
-        console.error("Error removing attendee:", error);
-        res.status(500).json({ message: "Failed to remove attendee" });
-    }
-};
-
-// Get events for current user
-export const getUserEventsController = async (req, res) => {
-    try {
-        const user_id = req.userId;
-        const events = await getUserEvents(user_id);
-
-        res.json(events);
-    } catch (error) {
-        console.error("Error fetching user events:", error);
-        res.status(500).json({ message: "Failed to fetch user events" });
-    }
-};
+const change=action=>handle(async(req,res)=>{
+ const db=await pool.connect(),user=req.user,b=req.body||{}
+ const query=(sql,args)=>db.query(sql,args)
+ let id=req.params.id,event,result
+ async function alert(title,ids){
+  await query(`INSERT INTO inbox_items(owner,category,title,link)
+   SELECT id,'Events',$1,$2 FROM users WHERE upper(status)='ACTIVE' AND id!=$3 AND ($4::int[] IS NULL OR id=ANY($4))`,
+   [title,'/event?id='+id,user.id,ids??null])
+ }
+ async function promote(){
+  const {rows}=await query(`UPDATE event_attendees SET rsvp_status='Confirmed' WHERE id IN (
+    SELECT a.id FROM event_attendees a JOIN users u ON u.id=a.user_id
+    WHERE a.event_id=$1 AND a.rsvp_status='Waitlisted' AND upper(u.status)='ACTIVE'
+    ORDER BY a.registered_at,a.id LIMIT (SELECT greatest(0,coalesce(e.max_attendees,2147483647)-
+    (SELECT count(*) FROM event_attendees WHERE event_id=e.id AND rsvp_status='Confirmed')) FROM events e WHERE id=$1)
+   ) RETURNING user_id`,[id])
+  if(rows.length)await alert('Your spot is confirmed · '+event.title,rows.map(r=>r.user_id))
+ }
+ try{
+  await query('BEGIN')
+  if(action==='create')requireValue(user.role==='Admin')
+  else{
+   ;[event]=(await query(`SELECT *,((event_date+end_time) AT TIME ZONE coalesce(event_zone,'UTC'))<=now() ended FROM events WHERE id=$1 FOR UPDATE`,[id])).rows
+   requireValue(event,'Event unavailable.',404)
+   if(['update','cancel'].includes(action))requireValue(manages(user,event))
+   requireValue(event.status!=='Cancelled','This event was cancelled.',409)
+   requireValue(!event.ended,'This event has ended.',409)
+  }
+  if(action==='create'||action==='update'){
+   const {event_date:day,start_time:start,end_time:end,max_attendees:cap,event_zone:zone}=b
+   requireValue(/^\d{4}-\d\d-\d\d$/.test(day)&&[start,end].every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t))&&start<end,'Choose a date and an end time after the start.',400)
+   requireValue(cap==null||Number.isInteger(cap)&&cap>0&&cap<=2147483647,'Capacity must be a positive whole number.',400)
+   requireValue((await query("SELECT 1 FROM pg_timezone_names WHERE name=$1",[zone])).rowCount,'Invalid time zone.',400)
+   requireValue((await query("SELECT 1 WHERE (($1::date+$2::time) AT TIME ZONE $3)>now()",[day,end,zone])).rowCount,'Choose an event that has not ended.',400)
+   const args=[text(b.title,160),text(b.description,3000,true),day,start,end,text(b.location,255,true),text(b.event_type,70),cap]
+   if(action==='create'){
+    const r=await query('INSERT INTO events(title,description,event_date,start_time,end_time,location,event_type,max_attendees,created_by,event_zone) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id',[...args,user.id,zone])
+    id=r.rows[0].id
+    await alert('New event · '+args[0])
+   }else{
+    const {rows}=await query('SELECT user_id,rsvp_status FROM event_attendees WHERE event_id=$1',[id])
+    requireValue(!cap||rows.filter(r=>r.rsvp_status==='Confirmed').length<=cap,'Capacity cannot be below confirmed attendance.',409)
+    await query('UPDATE events SET title=$1,description=$2,event_date=$3,start_time=$4,end_time=$5,location=$6,event_type=$7,max_attendees=$8,event_zone=$9 WHERE id=$10',[...args,zone,id])
+    event.title=args[0]
+    await alert('Event updated · '+event.title,rows.map(r=>r.user_id))
+    await promote()
+   }
+  }else if(action==='cancel'){
+   await query("UPDATE events SET status='Cancelled' WHERE id=$1",[id])
+   await alert('Cancelled · '+event.title)
+  }else if(action==='join'){
+   const {rows:[counts]}=await query("SELECT count(*)::int n FROM event_attendees WHERE event_id=$1 AND rsvp_status='Confirmed'",[id])
+   const status=event.max_attendees&&counts.n>=event.max_attendees?'Waitlisted':'Confirmed'
+   const {rows:[row]}=await query(`INSERT INTO event_attendees(event_id,user_id,rsvp_status) VALUES($1,$2,$3)
+    ON CONFLICT(event_id,user_id) DO UPDATE SET rsvp_status=CASE WHEN event_attendees.rsvp_status IN ('Confirmed','Waitlisted')
+    THEN event_attendees.rsvp_status ELSE excluded.rsvp_status END RETURNING rsvp_status`,[id,user.id,status])
+   result=row.rsvp_status
+  }else{
+   const target=Number(req.params.userId)
+   requireValue(user.id===target||manages(user,event))
+   const r=await query('DELETE FROM event_attendees WHERE event_id=$1 AND user_id=$2',[id,target])
+   if(r.rowCount){await alert('Registration removed · '+event.title,[target]);await promote()}
+  }
+  await query('COMMIT')
+ }catch(e){await query('ROLLBACK').catch(()=>{});throw e}
+ finally{db.release()}
+ signal()
+ res.status(action==='create'?201:200).json({id,response:result,success:true})
+})
+export const createEventController=change('create')
+export const updateEventController=change('update')
+export const deleteEventController=change('cancel')
+export const registerAttendeeController=change('join')
+export const removeAttendeeController=change('leave')

@@ -21,6 +21,7 @@ export const createEventTable = async () => {
       )
     `);
 
+        await pool.query('ALTER TABLE events ADD COLUMN IF NOT EXISTS event_zone text');
         // Migration: Add columns that might be missing from older versions
         await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS event_date DATE`);
         await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS start_time TIME`);

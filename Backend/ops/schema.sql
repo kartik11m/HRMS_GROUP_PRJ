@@ -492,3 +492,6 @@ CREATE INDEX IF NOT EXISTS applications_lookup ON applications(job_id,lower(emai
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS reply_to integer REFERENCES messages(id) ON DELETE SET NULL;
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS reactions jsonb NOT NULL DEFAULT '{}';
 CREATE INDEX IF NOT EXISTS dm_recent ON messages(sender_id,receiver_id,id DESC);
+
+-- Preserve the organizer's time zone for new events.
+ALTER TABLE IF EXISTS events ADD COLUMN IF NOT EXISTS event_zone text;

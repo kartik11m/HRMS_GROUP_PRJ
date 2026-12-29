@@ -25,6 +25,12 @@ export async function deliver(){
   FROM tasks t JOIN people p ON p.id=t.assigned_to
   WHERE t.due_date BETWEEN p.local_time::date AND p.local_time::date+1 AND t.status<>'completed' AND t.title IS NOT NULL
   UNION ALL
+  SELECT p.id,'Starting soon · '||e.title,'/event?id='||e.id,
+   'event:'||e.id||':'||e.event_date||':'||e.start_time FROM events e
+  JOIN event_attendees a ON a.event_id=e.id AND a.rsvp_status='Confirmed'
+  JOIN people p ON p.id=a.user_id
+  WHERE e.status!='Cancelled' AND CASE WHEN e.event_zone IS NULL THEN (e.event_date+e.start_time)-p.local_time ELSE ((e.event_date+e.start_time) AT TIME ZONE e.event_zone)-now() END BETWEEN interval '0 minutes' AND interval '30 minutes'
+  UNION ALL
   SELECT p.id,'Meeting at '||to_char(m.start_time,'HH24:MI')||' · '||m.title,'/dashboard',
    'meeting:'||m.id||':'||m.meeting_date||':'||m.start_time FROM meetings m CROSS JOIN people p
   WHERE m.meeting_date+m.start_time BETWEEN p.local_time AND p.local_time+interval '30 minutes' AND m.title IS NOT NULL

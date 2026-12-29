@@ -1,0 +1,81 @@
+.ev{--purple:var(--paint,#6743db);max-width:1390px;padding:clamp(15px,3vw,42px);margin:auto;container-type:inline-size;color:var(--ink);overflow-wrap:anywhere}
+.ev :is(h1,h2){letter-spacing:-.04em;font-weight:720;line-height:1.2}
+.ev h1{font-size:clamp(30px,4cqw,43px)}
+.ev h2{font-size:20px}
+.ev header{margin-bottom:23px}
+.ev :is(p,small){color:var(--muted);font-size:14px;line-height:1.55}
+.ev :is(.ev-row,button,a,.ev-info p,.ev-hero small){display:flex;align-items:center;gap:8px}
+.ev .ev-row{justify-content:space-between;flex-wrap:wrap}
+.ev :is(button,a){color:var(--purple);font-weight:620;font-size:14px;justify-content:center;padding:10px;border-radius:12px;transition:transform .2s,background .2s;cursor:pointer}
+.ev button:enabled:hover,.ev button[aria-pressed=true]{background:var(--soft);transform:translateY(-1px)}
+.ev svg{width:17px;height:17px;flex:none}
+.ev .ev-main,.ev .ev-main:enabled:hover{background:var(--purple);padding:12px 16px;color:white;box-shadow:0 4px 11px #35269521}
+.ev :focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+.ev-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,32%);gap:23px}
+.ev-panel,.ev dialog{background:var(--paper);border:1px solid var(--line);border-radius:21px;padding:clamp(17px,2cqw,26px);margin-bottom:16px;box-shadow:0 5px 22px #27184608}
+.ev-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;padding:clamp(22px,3.2cqw,40px);background:radial-gradient(ellipse at 96% 110%,#ffad9a,transparent 56%),linear-gradient(115deg,#281e59,#724ce0);color:white}
+.ev-hero:before{content:'';position:absolute;z-index:-1;width:36%;aspect-ratio:1;right:-2%;top:4%;border-radius:100%;border:1px solid #fff4;box-shadow:0 0 0 30px #ffffff10,0 0 0 65px #ffffff0a}
+.ev-hero h2{font-size:clamp(24px,3.4cqw,41px);color:white;max-width:70%;margin:12px 0}
+.ev-hero p,.ev-hero small{color:#f6f0ff;max-width:70%}
+.ev-hero small{text-transform:uppercase;letter-spacing:1.6px;font-size:11px;font-weight:700}
+.ev .ev-hero button,.ev .ev-hero button:hover{margin-top:17px;background:white;color:#4c2caa;padding:11px 16px}
+.ev-ticket{position:absolute;right:9%;top:50%;translate:0 -50%;rotate:12deg;width:19%;max-width:140px;background:#fffbf0;border-radius:15%;aspect-ratio:1;box-shadow:0 6px #f5ceb7,0 18px 20px #22095044;text-align:center}
+.ev-ticket span{display:block;background:#ff697d;border-radius:16% 16% 0 0;padding:6% 0;text-transform:uppercase;font-size:clamp(11px,1.6cqw,18px);font-weight:700;letter-spacing:2px}
+.ev-ticket b{font-size:min(5.5cqw,62px);line-height:1.32;color:#36206f}
+.ev-ticket:before,.ev-ticket:after{content:'';position:absolute;top:-9%;height:21%;width:8%;border-radius:8px;background:#ffcf65;box-shadow:0 3px #bb5340;left:17%}
+.ev-ticket:after{left:75%}
+.ev .ev-tabs{margin:20px 0 12px;justify-content:start;gap:3px}
+.ev-tabs button{color:var(--muted)}
+.ev-tabs button[aria-pressed=true]{color:var(--purple);background:var(--paper);box-shadow:0 3px 12px #30235310}
+.ev-tools{margin-bottom:17px}
+.ev-tools label{position:relative;flex:1;min-width:150px}
+.ev-tools label svg{position:absolute;top:13px;left:13px;color:var(--muted)}
+.ev :is(input,textarea,select){width:100%;min-width:0;color:var(--ink);font-size:14px;background:var(--paper);border-radius:12px;padding:11px;border:1px solid var(--line)}
+.ev .ev-tools input{padding-left:39px}
+.ev .ev-tools select{width:auto}
+.ev-event{display:flex;align-items:flex-start;gap:18px;transition:box-shadow .25s}
+.ev-event:hover{box-shadow:0 10px 24px #30277510}
+.ev-date{background:var(--soft);color:var(--purple);font-size:13px;font-weight:600;border-radius:14px;min-width:60px;text-align:center;padding:10px}
+.ev-date b{display:block;font-size:24px;line-height:1.18}
+.ev-info{display:grid;gap:9px;min-width:0;flex:1}
+.ev-info>.ev-row strong{color:var(--purple);font-size:13px}
+.ev-info a{justify-content:start;padding:0}
+.ev-info .ev-text{display:block;white-space:pre-line;color:var(--ink)}
+.ev .ev-buttons{justify-content:start;margin-top:5px}
+.ev summary{font-size:14px;color:var(--purple);cursor:pointer}
+.ev-roster{font-size:14px;margin-top:12px}
+.ev-days{display:grid;grid-template-columns:repeat(7,1fr);margin:12px 0;text-align:center;row-gap:3px}
+.ev-days span{font-size:12px;color:var(--muted);padding:6px 0}
+.ev-days button{color:var(--ink);position:relative;padding:10px 0;min-width:0;font-size:13px}
+.ev-days i{position:absolute;width:5px;height:5px;border-radius:50%;bottom:3px;background:#9975f9}
+.ev-days i.attend{background:#0db094}
+.ev-days button[aria-current=date]{box-shadow:inset 0 0 0 1px var(--purple)}
+.ev .ev-days button[aria-pressed=true]{background:var(--purple);color:white}
+.ev-calendar small{font-size:12px;color:var(--purple)}
+.ev-calendar small span{color:#128774}
+.ev-side p{margin:15px 0}
+.ev-side section>small{display:block;font-size:13px;margin-top:12px}
+.ev .ev-next{display:grid;justify-content:start;text-align:left;gap:4px;border-bottom:1px solid var(--line);width:100%;padding:14px 0}
+.ev-next small{font-weight:400;font-size:13px}
+.ev-empty{display:grid;justify-items:center;gap:12px;text-align:center}
+.ev .ev-empty svg{width:44px;height:44px;color:var(--purple)}
+.ev dialog{margin:auto;width:min(94vw,520px);max-height:90dvh;overflow:auto;color:var(--ink)}
+.ev dialog::backdrop{background:#19103980;backdrop-filter:blur(5px)}
+.ev form,.ev-pair,.ev form label{display:grid;gap:14px}
+.ev-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ev form label{font-size:14px;gap:6px;font-weight:600;min-width:0}
+.ev [role=status],.ev [role=alert]{padding:10px;margin-bottom:11px;border-radius:10px;background:#e1f8eb;color:#176245}
+.ev [role=alert]{background:#ffebec;color:#9d263d}
+@container(max-width:820px){.ev-grid{grid-template-columns:minmax(0,1fr)}.ev-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px}.ev-ticket b{font-size:min(8cqw,64px)}}
+@container(max-width:495px){.ev-event{gap:9px}.ev-date{min-width:38px;padding:7px}.ev-date b{font-size:18px}.ev .ev-tabs button{font-size:12px;padding:8px}.ev .ev-tools select{width:100%}.ev .ev-buttons{gap:3px}.ev-ticket span{font-size:10px}.ev-ticket{right:6%}.ev-hero h2{font-size:22px}.ev .ev-calendar h2{font-size:17px}}
+@keyframes evIn{from{opacity:0;translate:0 9px}}
+@keyframes evSway{50%{transform:translateY(-5px) rotate(-6deg)}}
+@media(prefers-reduced-motion:no-preference){.ev-panel,.ev dialog,.ev-hero,.ev [role=status]{animation:evIn .36s ease-out}.ev-ticket{animation:evSway 4s ease-in-out infinite}}
+@media(prefers-reduced-motion:reduce){.ev *{transition:none!important}}
+
+.ev .ev-toggle{display:none}
+@container(max-width:820px){
+ .ev .ev-toggle{display:flex;margin-bottom:12px;background:var(--soft);width:100%}
+ .ev-grid:not(.ev-expanded) .ev-calendar{display:none}
+ .ev-grid.ev-expanded .ev-side{order:-1}
+}

@@ -80,13 +80,13 @@ function Schedule({meetings,events}){
  const today=new Date().setHours(0,0,0,0)
  const items=[...(meetings||[]),...(events||[])].map(e=>{
   const value=e.meeting_date||e.event_date
-  const date=new Date(value?.length===10?value+'T00:00':value)
+  const date=e.starts?new Date(e.starts):new Date(value?.length===10?value+'T00:00':value)
   const [h,m]=(e.start_time||'00:00').split(':')
-  date.setHours(+h,+m)
+  if(!e.starts)date.setHours(+h,+m)
   return {...e,date}
- }).filter(e=>e.date>=today).sort((a,b)=>a.date-b.date).slice(0,4)
+ }).filter(e=>e.status!=='Cancelled'&&e.date>=today&&(!e.ends||Date.parse(e.ends)>new Date().getTime())).sort((a,b)=>a.date-b.date).slice(0,4)
  return <section className="fd-panel fd-agenda"><h2><CalendarDays/>Coming up</h2>
- {items.map(e=><div className="fd-line" key={(e.event_date?'e':'m')+e.id}><time>{e.date.toLocaleString(undefined,{month:'short'})}<b>{e.date.getDate()}</b></time><div><strong>{e.title}</strong><small>{e.meeting_date?'Meeting':'Event'}{e.start_time&&' · '+e.start_time.slice(0,5)}</small></div></div>)}
+ {items.map(e=><div className="fd-line" key={(e.event_date?'e':'m')+e.id}><time>{e.date.toLocaleString(undefined,{month:'short'})}<b>{e.date.getDate()}</b></time><div><strong>{e.event_date?<Link to={'/event?id='+e.id}>{e.title}</Link>:e.title}</strong><small>{e.meeting_date?'Meeting':'Event'}{e.start_time&&' · '+e.date.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></div>)}
  {(!meetings||!events)?<p>Some schedule details are unavailable.</p>:!items.length&&<p>No upcoming meetings or events.</p>}
  <Link to="/event">View events <ArrowRight/></Link></section>
 }
