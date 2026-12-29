@@ -1,19 +1,12 @@
+import ExitLetters from './ExitLetters'
 import {useEffect,useState} from 'react'
 import {Link,useSearchParams} from 'react-router-dom'
-import {Check,ArrowRight,FileText,Plus,RefreshCw,Plane,CalendarDays,ShieldCheck} from 'lucide-react'
+import {Check,ArrowRight,Plus,RefreshCw,Plane,CalendarDays,ShieldCheck} from 'lucide-react'
 import {api} from '../services/api'
 import './exits.css'
 
 const money=n=>(n/100).toLocaleString('en-IN',{style:'currency',currency:'INR'})
 const endpoint='workspace/exits'
-function letter(e,type){
- const l=e.letters
- const body=[l.company,type+' letter · #'+e.id,'Issued on '+l.issued,'To whom it may concern,',
-  'This confirms that '+l.name+' worked at '+l.company+' as '+l.job+(l.joined?' from '+l.joined:'')+' through '+l.last+'.',
-  type==='Relieving'?'The employee has completed handover and is relieved of their duties effective '+l.last+'.':'We appreciate their contribution and wish them success in their future work.',
-  l.signer+'\nAdministrator, '+l.company].join('\n\n')
- return <a key={type} download={type+'-'+e.id+'.txt'} href={'data:text/plain;charset=utf-8,'+encodeURIComponent(body)}><FileText size={17}/>{type} letter ↓</a>
-}
 export default function Exits(){
  const [data,set]=useState(null),[rev,load]=useState(0),[busy,wait]=useState(false),[error,warn]=useState(''),[msg,tell]=useState('')
  const [params,go]=useSearchParams(),[query,search]=useState(''),[filter,choose]=useState('Open')
@@ -37,9 +30,10 @@ export default function Exits(){
   if(action==='Close'&&!confirm('Permanently close access for '+e.fullname+'? Confirm that both letters have been delivered. This cannot be undone.'))return
   wait(true);warn('');tell('')
   try{
-   const r=await api(endpoint,{method:'POST',body:{id:e?.id,revision:e?.revision,action,...fields}})
+   const delivery=['Code','Verify','Send','Receipt'].includes(action)
+   const r=await api(delivery?endpoint+'/delivery':endpoint,{method:'POST',body:{id:e?.id,revision:e?.revision,action,...fields}})
    const fresh=await api(endpoint)
-   set(fresh);go({case:String(r.id)});choose('All');search('');tell('Saved · Request #'+r.id)
+   set(fresh);go({case:String(r.id)});choose('All');search('');tell(({Code:'Verification code sent',Send:'PDFs sent. Waiting for receipt confirmation.',Verify:'Personal address verified',Receipt:'Receipt confirmed'})[action]||'Saved · Request #'+r.id)
   }catch(err){warn(err.message)}
   finally{wait(false)}
  }
@@ -101,9 +95,7 @@ export default function Exits(){
  <div className="exit-dates">{['pay','extra','deductions'].map(n=><label key={n}>{n}<input required type="number" min="0" step=".01" name={n} defaultValue={n==='pay'?'':'0'}/></label>)}</div>
  <label>Payment reference or zero balance explanation<input required name="reference" maxLength={1500}/></label>
  <button value="Settle" disabled={busy}>Record settlement</button></form>:'Awaiting payroll confirmation.'}</section>
- <section><h3>{e.letters?'✓':'03'} · Exit documents</h3>
- {e.letters?<><div className="exit-row">{['Experience','Relieving'].map(t=>letter(e,t))}</div><p>Save both letters before access ends.</p></>:<p>Available on or after the last day once handover and settlement are complete.</p>}
- {reviewer&&e.state==='Approved'&&<button disabled={!ready||busy} onClick={()=>act(e.letters?'Close':'Issue letters')}>{e.letters?'Close account permanently':'Issue both letters'}</button>}</section>
+ <ExitLetters e={e} reviewer={reviewer} ready={ready} busy={busy} act={act}/>
  </>}
  <details><summary>Activity · {e.history.length}</summary>{e.history.map((h,i)=><p key={i}>{h.action} · {h.by} · {new Date(h.at).toLocaleString()}</p>)}</details>
  </article>}

@@ -1,8 +1,10 @@
+import {documents,issue} from './exitDocuments.js'
 import {Router} from 'express'
 import pool from '../db/db.js'
 import {tenant} from '../db/tenant.js'
 import {randomUUID} from 'node:crypto'
 const router=Router()
+documents(router)
 const active="upper(status) NOT IN ('INACTIVE','RESIGNED')"
 function check(ok,message,status=409){
  if(!ok)throw Object.assign(Error(message),{client:status})
@@ -21,10 +23,10 @@ function error(res,e){
 router.get('/',async(req,res)=>{
  try{
   const {id,role}=req.user,admin=role==='Admin'
-  const {rows}=await pool.query(`SELECT e.*,e.last_day::text AS day,e.submitted::text AS start,e.last_day-e.submitted AS days,
+  const {rows}=await pool.query(`SELECT e.*,d.destination,d.verified,d.sent,d.received,d.experience IS NOT NULL AS signed,e.last_day::text AS day,e.submitted::text AS start,e.last_day-e.submitted AS days,
    u.fullname,u.job_title,(SELECT count(*)::int FROM tasks WHERE assigned_to=e.member AND status<>'completed') AS outstanding,
    (SELECT count(*)::int FROM users WHERE manager_id=e.member) AS reports
-   FROM staff_exits e JOIN users u ON u.id=e.member WHERE $1 OR member=$2 ORDER BY e.id DESC`,[admin,id])
+   FROM staff_exits e LEFT JOIN exit_documents d ON d.request=e.id JOIN users u ON u.id=e.member WHERE $1 OR member=$2 ORDER BY e.id DESC`,[admin,id])
   const people=admin?(await pool.query("SELECT id,fullname,status FROM users WHERE upper(status)<>'RESIGNED' ORDER BY fullname")).rows:[]
   const {rows:[{today}]}=await pool.query('SELECT current_date::text AS today')
   res.json({rows,people,today,admin,id})
@@ -102,8 +104,9 @@ router.post('/',async(req,res)=>{
       if(action==='Issue letters'){
        const org=await one('SELECT name FROM public.workspaces WHERE workspace=$1',[tenant()])
        e.letters={company:org.name,name:person.fullname,job:person.job_title||person.designation||'Employee',joined:person.joined,last:e.day,issued:today,signer:user.fullname}
+       await issue(query,e,user,b,check)
       }else{
-       check(e.letters,'Issue both letters first.')
+       check(e.letters&&await one('SELECT request FROM exit_documents WHERE request=$1 AND sent IS NOT NULL AND received IS NOT NULL AND experience IS NOT NULL AND relieving IS NOT NULL FOR UPDATE',[e.id]),'Confirm receipt of both PDFs before closing.')
        e.state='Closed'
        await query('INSERT INTO archived_users(original_id,data,resignation_reason,resigned_at,archived_by) VALUES($1,$2,$3,$4,$5)',[e.member,{user:{id:e.member,fullname:person.fullname,email:person.email,department:person.department,job_title:person.job_title,employee_id:person.employee_id}},e.reason,e.day,actor])
        await query("UPDATE users SET status='RESIGNED',resigned_at=$2,session_version=session_version+1,manager_id=NULL,password=$3 WHERE id=$1",[e.member,e.day,randomUUID()])

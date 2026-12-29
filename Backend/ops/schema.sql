@@ -531,3 +531,10 @@ BEGIN
  RETURN NEW;
 END $$;
 CREATE OR REPLACE TRIGGER protect_staff_exit BEFORE UPDATE OF role,status OR DELETE ON users FOR EACH ROW EXECUTE FUNCTION guard_staff_exit();
+
+CREATE TABLE IF NOT EXISTS exit_documents (
+ request integer PRIMARY KEY REFERENCES staff_exits(id),
+ experience bytea, relieving bytea, destination text, verified boolean NOT NULL DEFAULT false,
+ challenge text, attempts integer DEFAULT 0, requested timestamptz,
+ sent timestamptz, received timestamptz
+);

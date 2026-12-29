@@ -21,8 +21,8 @@ export function mailer(){
     const {senders}=result
     if(!senders.some(s=>s.email.toLowerCase()===process.env.SMTP_FROM?.toLowerCase()&&s.active))throw Error('Verify SMTP_FROM in Brevo')
    },
-   sendMail({to,subject,text,replyTo}){
-    return brevo('smtp/email',{sender:{name:'Dayflow',email:process.env.SMTP_FROM},to:[{email:to}],subject,textContent:text,replyTo:replyTo?{email:replyTo}:undefined})
+   sendMail({to,subject,text,replyTo,attachments}){
+    return brevo('smtp/email',{sender:{name:'Dayflow',email:process.env.SMTP_FROM},to:[{email:to}],subject,textContent:text,attachment:attachments?.map(({filename,content})=>({name:filename,content:content.toString('base64')})),replyTo:replyTo?{email:replyTo}:undefined})
    }
   }
  }
