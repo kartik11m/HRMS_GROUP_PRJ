@@ -468,3 +468,22 @@ CREATE TABLE IF NOT EXISTS workspace_brand (
  singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
  palette text NOT NULL, logo text NOT NULL, tagline text NOT NULL, answers jsonb NOT NULL DEFAULT '[]'
 );
+
+-- Recruitment. Older openings remain private until deliberately published.
+CREATE TABLE IF NOT EXISTS jobs (
+ id serial PRIMARY KEY,title varchar(100),location varchar(100),experience varchar(50),
+ salary varchar(50),created_at timestamp DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS description text;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS views integer DEFAULT 0;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS visibility text NOT NULL DEFAULT 'Internal';
+CREATE TABLE IF NOT EXISTS applications (
+ id serial PRIMARY KEY,job_id integer REFERENCES jobs(id) ON DELETE CASCADE,
+ name varchar(100),email varchar(100),resume text,status varchar(20) DEFAULT 'APPLIED',
+ created_at timestamp DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS hiring jsonb NOT NULL DEFAULT '{}';
+CREATE TABLE IF NOT EXISTS hiring_files (
+ candidate integer PRIMARY KEY REFERENCES applications(id) ON DELETE CASCADE, content bytea NOT NULL
+);
+CREATE INDEX IF NOT EXISTS applications_lookup ON applications(job_id,lower(email));

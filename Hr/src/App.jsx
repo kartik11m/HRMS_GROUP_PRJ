@@ -52,6 +52,7 @@ const RedemptionPage=lazy(()=>import('./pages/Redeem'))
 
 import { useEffect,lazy,Suspense } from 'react';
 
+const Careers=lazy(()=>import('./pages/recruitment/Careers'))
 function App() {
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme');
@@ -66,7 +67,7 @@ function App() {
     <>
       <div>
         <Suspense fallback={<div className="day-loading" role="status">Loading Dayflow…</div>}><Routes>
-          <Route path="/account/:purpose" element={<Account/>}/>
+          <Route path="/careers/:slug/:job?" element={<Careers/>}/><Route path="/account/:purpose" element={<Account/>}/>
           {['assistant','insights','branding'].map(page=><Route key={page} path={'/'+page} element={<ProtectedRoute><Layout><Studio key={page} page={page}/></Layout></ProtectedRoute>}/>)}
           <Route path="/subscription" element={<ProtectedRoute><Layout><Plans key="subscription"/></Layout></ProtectedRoute>}/>
           <Route path="/platform" element={<ProtectedRoute><Layout><Plans key="platform" platform/></Layout></ProtectedRoute>}/>
@@ -121,5 +122,3 @@ function App() {
 }
 
 export default App
-
-

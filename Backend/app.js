@@ -110,6 +110,8 @@ app.use("/api/users", userRoutes);
 app.use("/api/appreciations", authenticate, appreciationRoutes);
 app.use("/api/employee-of-month", employeeOfMonthRoutes);
 
+import hiring from './routes/hiring.js'
+app.use('/api',hiring)
 app.use("/api/jobs", jobRoutes);
 app.use("/api", applicationRoutes);
 app.use("/api/interviews", interviewRoutes);
@@ -209,6 +211,3 @@ app.use((err,req,res,next)=>{
  res.status(status).json({message:status===413?'File or request too large.':'Could not process request.'})
 })
 export default app;
-
-
-

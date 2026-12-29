@@ -1,0 +1,75 @@
+.hire{--hue:var(--paint,#6044d7);container-type:inline-size;color:var(--ink);overflow-wrap:anywhere;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
+.hire-public{--paper:white;--ink:#1e1f39;--muted:#60637d;--line:#e6e6ef;--soft:#f3f2fa;min-height:100dvh;align-content:start;background:linear-gradient(145deg,#f5f4fc,#f8fbff);color-scheme:light}
+.hire-shell{width:min(1140px,94%);margin:auto;padding:26px 0 55px;display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+.hire h1,.hire h2,.hire h3{font-weight:730;letter-spacing:-.035em;line-height:1.2}
+.hire h2{font-size:21px}
+.hire h3{font-size:16px}
+.hire p,.hire small{color:var(--muted);white-space:pre-wrap;line-height:1.6;font-size:14px}
+.hire small{font-size:13px}
+.hire :is(.hire-actions,.hire-meta,.hire-row){display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+.hire .hire-row{justify-content:space-between}
+.hire :is(a,button,.hire-meta span,.hire-search,.hire-card strong){display:inline-flex;align-items:center;gap:7px;max-width:100%}
+.hire :is(a,button){cursor:pointer;font-size:14px;font-weight:650;color:var(--hue);border-radius:12px;min-height:42px;transition:background .2s,transform .2s,box-shadow .2s}
+.hire button{padding:10px 14px;background:var(--soft);justify-content:center}
+.hire button:disabled{opacity:.6;cursor:wait}
+.hire :is(button:enabled,a):hover{transform:translateY(-2px)}
+.hire button:enabled:hover{box-shadow:0 5px 14px #28205a14}
+.hire :focus-visible{outline:3px solid var(--hue);outline-offset:3px}
+.hire .hire-main,.hire button[aria-pressed=true]{padding:11px 17px;background:var(--hue);color:white;box-shadow:0 5px 14px #3e238f1a}
+.hire svg{width:17px;height:17px;flex:none}
+.hire :is(article,dialog,.hire-card){background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:clamp(17px,2.2cqw,28px);box-shadow:0 5px 22px #2d274807}
+.hire label,.hire form,.hire-stack,.hire-job,.hire .hire-card{display:flex;flex-direction:column;gap:14px}
+.hire label{gap:7px;min-width:0;font-size:14px;font-weight:600}
+.hire :is(input,select,textarea){background:var(--paper);border-radius:11px;border:1px solid var(--line);color:var(--ink);padding:11px 12px;min-width:0;max-width:100%;font-size:14px;font-weight:400}
+.hire label.hire-search{position:relative;display:block}
+.hire .hire-search svg{position:absolute;left:12px;top:13px;color:var(--muted)}
+.hire .hire-search input{padding-left:38px;width:100%}
+.hire-stats,.hire-jobs,.hire-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr));gap:16px}
+.hire-stats{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+.hire-stats article{padding:17px;background:linear-gradient(135deg,var(--paper),color-mix(in srgb,var(--hue) 6%,var(--paper)))}
+.hire-stats h2{font-size:30px;color:var(--hue);margin-top:5px}
+.hire-job{align-items:flex-start;transition:box-shadow .25s}
+.hire-job:hover{box-shadow:0 10px 30px #33255712}
+.hire-job .hire-actions{margin-top:auto}
+.hire-meta span{font-size:13px;color:var(--muted);padding-right:8px}
+.hire summary{cursor:pointer;color:var(--hue);font-size:14px;font-weight:600}
+.hire details p,.hire form{margin-top:16px}
+.hire-board{display:flex;align-items:stretch;overflow-x:auto;gap:12px;scroll-snap-type:x proximity;padding-bottom:15px}
+.hire-board section{flex:0 0 min(246px,89%);background:var(--soft);border-radius:18px;padding:13px;min-height:245px;scroll-snap-align:start;border-top:4px solid var(--hue)}
+.hire-board section:nth-child(3n+2){border-color:#edaa4e}
+.hire-board section:nth-child(3n){border-color:#29b89d}
+.hire-board h3{margin:6px 0 17px}
+.hire .hire-card{width:100%;align-items:start;text-align:left;gap:5px;padding:15px 12px;border-radius:14px;margin-bottom:9px;color:var(--ink)}
+.hire .hire-card[draggable=true]{cursor:grab}
+.hire .hire-card svg{color:var(--muted)}
+.hire dialog{width:min(530px,94vw);max-height:90dvh;margin:auto;overflow:auto;color:var(--ink)}
+.hire dialog::backdrop{background:#13102a80;backdrop-filter:blur(6px)}
+.hire dialog>*+*{margin-top:15px}
+.hire [role=alert],.hire [role=status]{color:#ad3046;background:#ffeef1;padding:13px;border-radius:12px}
+.hire [role=status]{color:#105f51;background:#dff8ec}
+.hire nav a{color:var(--ink);font-size:20px;letter-spacing:-.04em}
+.hire nav img{width:42px;border-radius:12px}
+.hire-hero{padding:clamp(26px,5cqw,70px);isolation:isolate;position:relative;overflow:hidden;border-radius:28px;color:white;background:linear-gradient(115deg,#171533,var(--hue))}
+.hire-hero:after{content:'';position:absolute;right:-6%;bottom:-60%;width:38%;aspect-ratio:1;border-radius:50%;background:linear-gradient(145deg,#ffdfab,#ff8d89 32%,#ffffff14 60%);box-shadow:0 0 0 38px #ffffff0d,0 0 0 82px #ffffff0c,0 0 0 135px #ffffff0b;z-index:-1}
+.hire-hero h1{font-size:clamp(34px,5.6cqw,72px);letter-spacing:-.055em;color:white;margin:13px 0}
+.hire-hero small,.hire-hero p{color:white;font-size:16px}
+.hire-hero>*{max-width:72%}
+.hire-shell>.hire-job{display:grid;grid-template-columns:1fr auto}
+.hire-shell>.hire-job .hire-main{grid-column:2;grid-row:1/3;align-self:center}
+.hire-shell>.hire-job details{grid-column:1/-1}
+@container(max-width:650px){
+ .hire-shell>.hire-job{display:flex}
+ .hire-hero>*{max-width:100%}
+ .hire-hero:after{opacity:.25;bottom:-12%}
+ .hire .hire-actions{gap:6px}
+ .hire .hire-actions button{padding:10px;font-size:13px}
+ .hire-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hire-stats article:last-child{grid-column:1/-1}
+ .hire .hire-search{width:100%}
+}
+@keyframes hireEnter{from{opacity:0;translate:0 10px}}
+@keyframes hireRise{from{transform:translateY(20%)}}
+@media(prefers-reduced-motion:no-preference){.hire article,.hire dialog,.hire-board,.hire-hero,.hire .hire-card{animation:hireEnter .38s ease-out backwards}.hire-hero:after{animation:hireRise 1.2s ease-out}}
+@media(prefers-reduced-motion:reduce){.hire *{transition:none!important}}
+
+.hire progress{width:100%;height:10px;accent-color:var(--hue)}
