@@ -52,7 +52,7 @@ function Composer({seed,me,close,posted}){
  </form></dialog>
 }
 
-function Post({post:p,me,reload}){
+export function Post({post:p,me,reload}){
  const [open,show]=useState(false),[comments,list]=useState(null),[draft,write]=useState('')
  const [busy,wait]=useState(false),[error,warn]=useState('')
  async function act(fn){

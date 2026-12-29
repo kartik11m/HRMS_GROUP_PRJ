@@ -1,0 +1,60 @@
+.rw{max-width:1140px}
+.rw header h1{margin:10px 0 6px;color:var(--ink)}
+.rw-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(285px,1fr);gap:24px}
+.rw-grid fieldset,.rw-side,.rw-grid form{display:flex;flex-direction:column;gap:21px;min-width:0}
+.rw-grid fieldset{font-weight:600;font-size:14px}
+.rw-grid fieldset label{display:grid;gap:9px;min-width:0}
+.rw-grid fieldset :is(select,input,textarea){min-width:0;width:100%;padding:12px 14px;background:var(--paper);border:1px solid var(--line);border-radius:13px;color:var(--ink);font-weight:400;font-size:15px;transition:border-color .2s}
+.rw-grid fieldset :is(select,input,textarea):focus{outline:3px solid #7254fc20;border-color:var(--fd)}
+.rw-grid fieldset textarea{resize:vertical}
+.rw-badges,.rw-amount{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:10px 0}
+.rw-amount{grid-template-columns:repeat(4,1fr) 1.55fr}
+.rw-grid fieldset button,.rw-history button{border:1px solid var(--line);color:var(--muted);font-size:14px}
+.rw-grid .rw-badges button{flex-direction:column;gap:3px;font-size:13px;padding:11px 3px}
+.rw-badges span{font-size:27px;transition:transform .23s}
+.rw-badges button:hover span{transform:rotate(-10deg) scale(1.16)}
+.rw-grid fieldset button:hover,.rw-grid fieldset button[aria-pressed=true],.rw-history button[aria-pressed=true]{background:color-mix(in srgb,var(--fd) 9%,var(--paper));color:var(--fd);border-color:var(--fd)}
+.rw .fd-action:disabled{opacity:.56;box-shadow:none;translate:none}
+.rw-wallet{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 100% 100%,#ba82ff,transparent 65%),linear-gradient(125deg,#2d1a70,#6843ef);border-radius:24px;color:white;padding:var(--pad);box-shadow:0 12px 24px #4120a31c}
+.rw-wallet h2{color:#eeeaff;font-size:16px;letter-spacing:0}
+.rw-wallet strong{display:inline-block;max-width:62%;font-size:clamp(32px,4.5cqw,54px);letter-spacing:-.05em;margin:5px 0 19px}
+.rw-wallet .rw-present{top:3%;right:2%;width:43%;height:80%;filter:drop-shadow(2px 8px 9px #30137250)}
+.rw-wallet a{background:#ffffff1f;border:1px solid #ffffff40;color:white;width:fit-content;padding:0 13px;font-size:14px}
+.rw-wallet a:hover{background:#ffffff38}
+.rw-preview{flex:1}
+.rw-note{margin-top:18px;background:linear-gradient(145deg,#fff9ea,#fff0de 48%,#fbe0eb);padding:23px;border-radius:16px;color:#523139;transform:rotate(-1deg);box-shadow:0 6px 0 -2px #eedce9}
+.rw-note span{font-size:37px}
+.rw-note b{float:right;display:flex;gap:6px;align-items:center;font-size:13px;background:#fff9;border-radius:24px;padding:7px 11px;color:#934912}
+.rw-note h3{font-size:24px;margin:14px 0 9px}
+.rw-note p{color:#724f55;margin-top:10px;white-space:pre-wrap;max-height:200px;overflow:auto}
+.rw-history{margin:32px 0 17px;gap:12px}
+.rw-history>div,.rw-empty,.rw [role=status]{display:flex;align-items:center;gap:8px}
+.rw-history button{padding:0 12px;background:var(--paper)}
+.rw-empty{justify-content:center;color:var(--muted)}
+.rw .fd-post{margin-bottom:14px}
+.rw [role=status]{color:#148055}
+.rw [role=alert]{color:#b0354d}
+@container(max-width:780px){
+ .rw-grid{grid-template-columns:1fr}
+ .rw-side{display:contents}
+ .rw-wallet{order:-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+ .rw-wallet strong{margin:0;font-size:26px}
+ .rw-wallet a{margin-left:auto}
+ .rw-present{display:none}
+}
+@container(max-width:460px){
+ .rw-badges{grid-template-columns:1fr 1fr}
+ .rw-grid .rw-badges button{flex-direction:row}
+ .rw-amount{grid-template-columns:repeat(4,1fr)}
+ .rw-amount input{grid-column:1/-1}
+ .rw-wallet a,.rw-grid .fd-action{width:100%}
+ .rw-grid .fd-row{gap:10px}
+ .rw-history button{padding:0 9px}
+}
+@keyframes rwPop{from{opacity:0;transform:translateY(9px) scale(.98)}}
+@keyframes rwLift{50%{transform:translateY(-6px) rotate(-3deg)}}
+@media(prefers-reduced-motion:no-preference){
+ .rw-grid,.rw-note,.rw [role=status]{animation:rwPop .38s ease-out}
+ .rw-lid{transform-origin:96px 58px;animation:rwLift 3s ease-in-out infinite}
+}
+@media(prefers-reduced-motion:reduce){.rw *{transition:none!important}}
