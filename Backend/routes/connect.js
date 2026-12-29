@@ -1,3 +1,4 @@
+import {direct,directAction} from './direct.js'
 import {Router} from 'express'
 import pool from '../db/db.js'
 import {deliver,signal} from './reminders.js'
@@ -33,16 +34,18 @@ router.get('/inbox',run(async(req,res)=>{
  ])
  res.json({items:items.rows,notices:notices.rows,reminders:reminders.rows})
 }))
+router.get('/direct',run(direct))
 router.get('/groups',run(async(req,res)=>{
  const id=req.user.id,room=Number(req.query.room)
  const {rows:rooms}=await pool.query(`SELECT r.*,
+  (SELECT CASE WHEN removed THEN 'Message removed' ELSE left(body,120) END FROM team_posts WHERE room=r.id ORDER BY id DESC LIMIT 1) AS preview,
   (SELECT count(*)::int FROM inbox_items WHERE owner=$1 AND link='/groups?room='||r.id AND NOT archived AND seen IS NULL) AS unread,
   (SELECT max(created) FROM team_posts WHERE room=r.id) AS latest
   FROM team_rooms r WHERE $1=ANY(members) ORDER BY coalesce((SELECT max(created) FROM team_posts WHERE room=r.id),r.created) DESC`,[id])
  const {rows:people}=await pool.query("SELECT id,fullname FROM users WHERE upper(status)='ACTIVE' ORDER BY fullname")
- const result={rooms,people,posts:[]}
+ const result={room,rooms,people,posts:[]}
  if(valid(room)){
-  if(!rooms.some(r=>r.id===room))return res.status(403).json({message:'Group unavailable.'})
+  if(!rooms.some(r=>r.id===room))return res.json(result)
   const limit=Math.min(500,Math.max(60,Number(req.query.limit)||60))
   const {rows}=await pool.query(`SELECT p.*,u.fullname,ref.body AS quoted,
    (SELECT json_agg(json_build_object('owner',owner,'reaction',reaction)) FROM team_reactions WHERE post=p.id) AS reactions
@@ -60,7 +63,10 @@ router.post('/',run(async(req,res)=>{
  const query=(sql,args)=>db.query(sql,args)
  try{
   await query('BEGIN')
-  if(action==='preferences'){
+  if(['dmRead','dmPost','dmReact','dmRemove','dmEdit'].includes(action)){
+   await directAction({user,b,query,check,valid,clean})
+   recipients=[user,b.room]
+  }else if(action==='preferences'){
    const zone=clean(b.zone,80)
    check((await query('SELECT FROM pg_timezone_names WHERE name=$1',[zone])).rowCount,'Unrecognized timezone.',400)
    await query(`INSERT INTO alert_preferences(owner,zone,muted) VALUES($1,$2,$3)
@@ -105,13 +111,26 @@ router.post('/',run(async(req,res)=>{
    result.room=room.id
    recipients=members
    await query(`INSERT INTO inbox_items(owner,category,title,link) SELECT id,'Chat',$1,$2 FROM users WHERE id=ANY($3) AND id!=$4`,['Added to '+name,'/groups?room='+room.id,members,user])
-  }else if(['post','edit','remove','react','leave'].includes(action)){
+  }else if(['post','edit','remove','react','leave','manage'].includes(action)){
    check(valid(b.room))
    const {rows:[room]}=await query('SELECT * FROM team_rooms WHERE id=$1 AND $2=ANY(members) FOR UPDATE',[b.room,user])
    check(room)
    recipients=room.members
-   if(action==='leave'){
-    await query('UPDATE team_rooms SET members=array_remove(members,$1) WHERE id=$2',[user,room.id])
+   if(action==='manage'){
+    check(room.creator===user||!room.members.includes(room.creator)&&room.members[0]===user)
+    check(Array.isArray(b.members)&&b.members.every(valid))
+    const members=[...new Set([user,...b.members])]
+    check(members.length>=2&&members.length<=100,'Choose 1–99 teammates.',400)
+    const name=clean(b.name,60)
+    check((await query("SELECT FROM users WHERE id=ANY($1::int[]) AND upper(status)='ACTIVE'",[members])).rowCount===members.length)
+    const added=members.filter(n=>!room.members.includes(n))
+    const removed=room.members.filter(n=>!members.includes(n))
+    recipients=[...room.members,...added]
+    await query('UPDATE team_rooms SET name=$1,members=$2,creator=$3 WHERE id=$4',[name,members,user,room.id])
+    await query('DELETE FROM inbox_items WHERE owner=ANY($1::int[]) AND link=$2',[removed,'/groups?room='+room.id])
+    await query("INSERT INTO inbox_items(owner,category,title,link) SELECT id,'Chat',$1,$2 FROM users WHERE id=ANY($3::int[])",['Added to '+name,'/groups?room='+room.id,added])
+   }else if(action==='leave'){
+    await query('UPDATE team_rooms SET creator=CASE WHEN creator=$1 THEN (array_remove(members,$1))[1] ELSE creator END,members=array_remove(members,$1) WHERE id=$2',[user,room.id])
     await query('DELETE FROM inbox_items WHERE owner=$1 AND link=$2',[user,'/groups?room='+room.id])
    }else if(action==='post'){
     if(b.reply!=null)check(valid(b.reply)&&(await query('SELECT FROM team_posts WHERE id=$1 AND room=$2 AND NOT removed',[b.reply,b.room])).rowCount)

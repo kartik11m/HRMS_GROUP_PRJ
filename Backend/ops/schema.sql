@@ -487,3 +487,8 @@ CREATE TABLE IF NOT EXISTS hiring_files (
  candidate integer PRIMARY KEY REFERENCES applications(id) ON DELETE CASCADE, content bytea NOT NULL
 );
 CREATE INDEX IF NOT EXISTS applications_lookup ON applications(job_id,lower(email));
+
+-- Direct conversation features. Existing messages keep their IDs and read status.
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS reply_to integer REFERENCES messages(id) ON DELETE SET NULL;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS reactions jsonb NOT NULL DEFAULT '{}';
+CREATE INDEX IF NOT EXISTS dm_recent ON messages(sender_id,receiver_id,id DESC);
