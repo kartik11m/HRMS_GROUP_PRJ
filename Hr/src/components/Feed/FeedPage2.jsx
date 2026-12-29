@@ -1,3 +1,4 @@
+import MeetingStrip from '../MeetingStrip'
 import {useEffect,useRef,useState} from 'react'
 import {Link} from 'react-router-dom'
 import {ArrowUpRight,ArrowRight,CalendarDays,Gift,Heart,MessageCircle,RefreshCw,Send,Star,Trash2,Trophy,TrendingUp,X,Search,PenLine} from 'lucide-react'
@@ -132,7 +133,7 @@ export default function FeedPage2({onNavigateToPage2,onNavigateToPage3}){
  {prompts.map(item=><button key={item[1]} onClick={()=>compose(item)}><span>{item[0]}</span><div><strong>{item[1]}</strong><small>{item[3].trim()}…</small></div><ArrowRight/></button>)}</section>:
  visible.length?visible.map(p=><Post key={p.id} post={p} me={me} reload={reload}/>):<div className="fd-panel">No matching appreciations. <button onClick={reset}>Show all</button></div>}
  </section>
- <aside><section className="fd-panel fd-links"><h2>Team highlights</h2>
+ <aside><MeetingStrip/><section className="fd-panel fd-links"><h2>Team highlights</h2>
  <button onClick={onNavigateToPage3}><Trophy/>Employee of the Month<ArrowUpRight/></button>
  <Link to="/promotion"><TrendingUp/>Promotions<ArrowUpRight/></Link></section>
  {busy&&!extras.meetings?<p role="status">Loading schedule…</p>:<Schedule {...extras}/>}</aside></div>

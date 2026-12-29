@@ -3,6 +3,7 @@ const Account=lazy(()=>import('./pages/Account'))
 const Plans=lazy(()=>import('./pages/Plans'))
 const Studio=lazy(()=>import('./pages/Studio'))
 const Inbox=lazy(()=>import('./pages/Inbox'))
+const Meetings=lazy(()=>import('./pages/Meetings'))
 const Groups=lazy(()=>import('./pages/Groups'))
 const HR=lazy(()=>import('./pages/HR'))
 const Access=lazy(()=>import('./pages/Access'))
@@ -72,6 +73,7 @@ function App() {
           <Route path="/subscription" element={<ProtectedRoute><Layout><Plans key="subscription"/></Layout></ProtectedRoute>}/>
           <Route path="/platform" element={<ProtectedRoute><Layout><Plans key="platform" platform/></Layout></ProtectedRoute>}/>
           <Route path="/inbox" element={<ProtectedRoute><Layout><Inbox/></Layout></ProtectedRoute>}/>
+          <Route path="/meetings" element={<ProtectedRoute><Layout><Meetings/></Layout></ProtectedRoute>}/>
           <Route path="/groups" element={<ProtectedRoute><Layout><Groups/></Layout></ProtectedRoute>}/>
           <Route path="/hr" element={<ProtectedRoute><Layout><HR/></Layout></ProtectedRoute>}/>
           <Route path="/access" element={<ProtectedRoute><Layout><Access/></Layout></ProtectedRoute>}/>

@@ -495,3 +495,12 @@ CREATE INDEX IF NOT EXISTS dm_recent ON messages(sender_id,receiver_id,id DESC);
 
 -- Preserve the organizer's time zone for new events.
 ALTER TABLE IF EXISTS events ADD COLUMN IF NOT EXISTS event_zone text;
+
+CREATE TABLE IF NOT EXISTS video_calls (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ title text NOT NULL, host integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ participants integer[] NOT NULL, starts timestamptz NOT NULL, ends timestamptz NOT NULL,
+ ended timestamptz, created timestamptz NOT NULL DEFAULT now(),
+ CHECK (starts<ends AND host=ANY(participants) AND cardinality(participants) BETWEEN 2 AND 6)
+);
+CREATE INDEX IF NOT EXISTS video_calls_upcoming ON video_calls(ends) WHERE ended IS NULL;

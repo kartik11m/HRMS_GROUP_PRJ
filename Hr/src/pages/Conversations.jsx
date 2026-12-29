@@ -1,6 +1,6 @@
 import {useState,useRef,useEffect} from 'react'
 import {Link,useSearchParams} from 'react-router-dom'
-import {Plus,Search,Send,Reply,Pencil,Trash2,Copy,Smile,ArrowLeft,Hash,Pin,Check,CheckCheck,Users,MessagesSquare,X,ArrowDown,LockKeyhole,UserPlus,ArrowUpRight,RefreshCw} from 'lucide-react'
+import {Video,Plus,Search,Send,Reply,Pencil,Trash2,Copy,Smile,ArrowLeft,Hash,Pin,Check,CheckCheck,Users,MessagesSquare,X,ArrowDown,LockKeyhole,UserPlus,ArrowUpRight,RefreshCw} from 'lucide-react'
 import {useLive,send,notify} from '../services/connect'
 import './conversations.css'
 
@@ -82,6 +82,7 @@ function Thread({active,group,me,posts,back,manage,query,search,limit,more,pin,p
  return <section className="talk-thread">
  <header className="talk-row"><button className="talk-back" aria-label="Conversations" onClick={back}><ArrowLeft/></button>
  <Face item={active} group={group}/><div className="talk-grow"><h2>{active.name}</h2><small>{group?active.members.length+' members · Private':active.disabled?'Inactive account':active.online?'Recently active':active.title}</small></div>
+ {!active.disabled&&<Link aria-label="Video meeting" title="Video meeting" to={'/meetings?new=1&'+(group?'group':'userId')+'='+room}><Video/></Link>}
  <button aria-pressed={pinned} aria-label={pinned?'Unpin':'Pin conversation'} title={pinned?'Unpin':'Pin conversation'} onClick={pin}><Pin/></button>
  {group?<button aria-label="Group members" title="Group members" onClick={manage}><Users/></button>:<Link to={'/profile/'+room} aria-label="View profile" title="View profile"><ArrowUpRight/></Link>}</header>
  <label className="talk-find"><Search/><input type="search" aria-label="Search messages" maxLength={100} placeholder="Search messages" value={query} onChange={e=>{search(e.target.value);stick.current=true;anchor.current=0}}/></label>

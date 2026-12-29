@@ -1,3 +1,4 @@
+import MeetingStrip from '../components/MeetingStrip'
 import { createElement, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleCheck, LayoutGrid, Plus, Search, X, ArrowUpRight, Clock, Trash2, Sunrise } from 'lucide-react'
@@ -125,7 +126,7 @@ export default function Home(){
    <button className="search" onClick={()=>open()} aria-label="Search"><Search/><span>Search</span><kbd>Ctrl K</kbd></button>
    <Link className="login" to={signed?'/dashboard':'/login'}>{signed?'Dashboard':'Sign in'}<ArrowUpRight/></Link>
   </div></header>
-  <main className="shell">
+  <main className="shell">{signed&&<MeetingStrip day={selected}/>}
    {error&&<div className="sync" role="alert">{error} <button onClick={()=>location.reload()}>Reload</button> <Link to="/login">Sign in</Link></div>}
    {signed&&version===null&&!error&&<p className="sync">Loading planner…</p>}
    {legacy.length>0&&version!==null&&<button className="sync" onClick={importLegacy}>Import {legacy.length} previous entries from this browser</button>}

@@ -8,7 +8,7 @@ const examples={
  tasks:['tasks','my open assignments','what is due next','overdue deadlines','pending work','what should I work on today','my to do list','assigned tasks'],
  pay:['my latest payslip','payroll','when was my last pay slip','salary statement','download my payslips','paycheck','where can I find my payslip'],
  manager:['my manager','who do I report to','reporting line','supervisor','who approves my leave'],
- meetings:['meetings','what is on my schedule','next meeting','calendar','today agenda','upcoming meetings'],
+ meetings:['video meetings','video calls','meetings','what is on my schedule','next meeting','calendar','today agenda','upcoming meetings'],
  reviews:['performance review','goals','my feedback','self assessment','review progress'],
  inbox:['new messages','notifications','unread alerts','inbox','reminders'],
  announcement:['latest announcement','company news','company board','announcements','updates from HR'],
@@ -90,7 +90,9 @@ export async function answer(user,question,date,faq){
   return result(m?'Your manager is '+m.fullname+'.':'You have no assigned manager. Contact your administrator.','Reporting line','/employees')
  }
  if(topic==='meetings'){
+  const calls=await rows("SELECT title,starts FROM video_calls WHERE $1=ANY(participants) AND ended IS NULL AND ends>now() ORDER BY starts LIMIT 4")
   const items=await rows("SELECT title,meeting_date::text AS day,to_char(start_time,'HH24:MI') AS start FROM meetings WHERE meeting_date>=$1 ORDER BY meeting_date,start_time LIMIT 4",[date])
+  if(calls.length)return result([...calls.map(c=>new Date(c.starts).toUTCString()+' · Video · '+c.title),...items.map(m=>m.day+' · '+m.start+' · '+m.title)].join('\n'),'Video meetings','/meetings')
   return result(items.length?'From today onward\n'+items.map(m=>m.day+' · '+(m.start||'TBD')+' · '+m.title).join('\n'):'No meetings scheduled from today onward.','Schedule','/dashboard')
  }
  if(topic==='reviews'){

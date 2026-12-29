@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {Link,useLocation,useParams} from 'react-router-dom'
-import {ArrowLeft,ArrowUpRight,BriefcaseBusiness,CalendarDays,Check,ClipboardCheck,FileText,Mail,MapPin,MessageSquare,Pencil,Phone,Settings,Star,X} from 'lucide-react'
+import {ArrowLeft,ArrowUpRight,BriefcaseBusiness,CalendarDays,Check,ClipboardCheck,FileText,Mail,MapPin,Video,MessageSquare,Pencil,Phone,Settings,Star,X} from 'lucide-react'
 import {api} from '../../services/api'
 import {logout} from '../../services/auth.service'
 import {Avatar,CopyEmail} from './People'
@@ -76,7 +76,7 @@ function Records({id,self,admin}){
  const location=[user?.location_city,user?.location_country].filter(Boolean).join(', ')
  return <div className="pp">
  <header><Link to={back}><ArrowLeft/>Employees</Link><h1>{self?'My profile':'Employee profile'}</h1>
- {user&&(self?<button className="pp-main" onClick={()=>show(true)}><Pencil/>Edit profile</button>:<Link className="pp-main" to={'/chat?userId='+id}><MessageSquare/>Message</Link>)}</header>
+ {user&&(self?<button className="pp-main" onClick={()=>show(true)}><Pencil/>Edit profile</button>:<><Link className="pp-main" to={'/meetings?new=1&userId='+id}><Video/>Meet</Link><Link className="pp-main" to={'/chat?userId='+id}><MessageSquare/>Message</Link></>)}</header>
  {error&&<p role="alert">{error} <button onClick={()=>reload(n=>n+1)}>Retry</button></p>}
  {!user&&!error&&<p role="status">Loading profile…</p>}
  {user&&<>

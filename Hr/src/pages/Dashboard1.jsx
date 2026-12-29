@@ -1,3 +1,4 @@
+import MeetingStrip from '../components/MeetingStrip'
 import WorkspacePulse from './WorkspacePulse'
 import {useState,useEffect,lazy,Suspense} from 'react'
 import {Link,useSearchParams} from 'react-router-dom'
@@ -50,7 +51,7 @@ export default function Dashboard({tagline}){
  {params.has('task')&&<section className="df-card mb-4"><h2>{selected?.title||'Task unavailable'}</h2>
  {selected&&<p>{selected.assignee} · {selected.status} · {selected.due_date||'No deadline'}</p>}
  <Link to="/dashboard" replace>Clear search result</Link></section>}
- <header className="db-header"><h2>Dashboard</h2><Link to="/feed"><Heart size={16}/>Team feed</Link><button disabled={syncing} aria-label="Refresh dashboard" onClick={()=>{sync(true);refresh(v=>v+1)}}><RefreshCw size={17}/></button></header>
+ <header className="db-header"><h2>Dashboard</h2><Link to="/feed"><Heart size={16}/>Team feed</Link><button disabled={syncing} aria-label="Refresh dashboard" onClick={()=>{sync(true);refresh(v=>v+1)}}><RefreshCw size={17}/></button></header><MeetingStrip/>
  <WorkspacePulse tagline={tagline} data={data} date={date} refresh={()=>refresh(v=>v+1)}/>
  <details className="df-options"><summary><SlidersHorizontal size={16}/>Customize dashboard</summary>
  {order.filter(k=>panels[k]).map(k=><div className="line-item" key={k}><span>{k}</span>

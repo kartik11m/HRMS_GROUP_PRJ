@@ -14,6 +14,8 @@ router.use(authenticate,(req,res,next)=>{res.set('Cache-Control','no-store');nex
 
 router.use('/subscriptions',admin,subscriptions)
 router.use('/studio',studio)
+import calls from './calls.js'
+router.use('/calls',calls)
 router.use('/connect',connect)
 router.use('/hr',hr)
 router.use('/people',people)

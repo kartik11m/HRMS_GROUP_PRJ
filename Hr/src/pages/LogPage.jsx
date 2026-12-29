@@ -20,7 +20,7 @@ export default function LogPage(){
   setPending(true)
   try {
    await login(input.get('email').trim(),input.get('password'))
-   navigate(/^\/[a-z/]+$/i.test(destination)?destination:'/dashboard',{replace:true})
+   navigate(/^\/(?:[a-z][a-z/]*|meetings\?join=[a-f0-9-]{36})$/i.test(destination)?destination:'/dashboard',{replace:true})
   } catch(err) {
    setError(err instanceof TypeError?'Unable to reach the HR server. Try again shortly.':err.message)
   } finally {setPending(false)}

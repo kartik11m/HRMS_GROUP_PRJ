@@ -7,7 +7,7 @@ import {api} from '../../services/api'
 import {Moon,Sun} from 'lucide-react'
 import { createElement, useEffect, useState, useRef } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
-import { CalendarDays, LayoutGrid, MessageSquare, Users, Newspaper, Award, BriefcaseBusiness, CircleCheck, User, Settings, LogOut, Menu, X, Search, Sunrise, Gift } from 'lucide-react'
+import { Video, CalendarDays, LayoutGrid, MessageSquare, Users, Newspaper, Award, BriefcaseBusiness, CircleCheck, User, Settings, LogOut, Menu, X, Search, Sunrise, Gift } from 'lucide-react'
 import { logout } from '../../services/auth.service'
 import { getTasks } from '../../services/taskService'
 
@@ -43,7 +43,7 @@ export default function Sidebar({company}){
   ]],
   ['Team',[
    ['Team feed','feed',Newspaper],['Chat','chat',MessageSquare],['Groups','groups',MessagesSquare],
-   ['Events','event',CalendarDays],['Employees','employees',Users],['Recognition','recognition',Award],['Rewards','redemption',Gift]
+   ['Meetings','meetings',Video],['Events','event',CalendarDays],['Employees','employees',Users],['Recognition','recognition',Award],['Rewards','redemption',Gift]
   ]],
   ['Workplace',[
    ['HR center','hr',BriefcaseBusiness],['Documents','profile/files',Newspaper],['Recruitment','recruitment',BriefcaseBusiness],

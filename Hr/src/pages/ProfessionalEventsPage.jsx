@@ -1,3 +1,4 @@
+import MeetingStrip from '../components/MeetingStrip'
 import {useEffect,useRef,useState} from 'react'
 import {useSearchParams} from 'react-router-dom'
 import {CalendarDays,CalendarPlus,ChevronLeft,ChevronRight,Clock,Users,MapPin,Search,Plus,ArrowUpRight,Check,X,RefreshCw,Copy,Download,Pencil,Video} from 'lucide-react'
@@ -145,7 +146,7 @@ export default function ProfessionalEventsPage(){
  </div></article>
  })}
  </div>
- <div className="ev-side"><Month events={events} day={day} pick={value=>{reset('All');pick(value);showCalendar(false)}}/>
+ <div className="ev-side"><MeetingStrip/><Month events={events} day={day} pick={value=>{reset('All');pick(value);showCalendar(false)}}/>
  <section className="ev-panel"><h2>My schedule</h2>
  {future.filter(e=>e.joined).slice(0,4).map(e=><button className="ev-next" key={e.id} onClick={()=>focus(e.id)}><strong>{e.title}</strong><small>{longDate(e.start)} · {time(e.start)} · {e.response}</small></button>)}
  {!future.some(e=>e.joined)&&<p>RSVP to see your upcoming events here.</p>}

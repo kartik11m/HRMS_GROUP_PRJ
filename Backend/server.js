@@ -1,3 +1,4 @@
+import {attachCalls} from './routes/calls.js'
 import {health} from './operations.js'
 import {startReminders,signal} from './routes/reminders.js'
 import {tenant,scoped,tokenScope} from './db/tenant.js'
@@ -81,6 +82,7 @@ io.on("connection", (socket) => {
         next()
     })
     console.log(`User Connected: ${socket.id}`);
+    attachCalls(socket)
     // Handle user login/online status
     listen("user_connected", async (userId) => {
         const idStr = String(userId); // Force string for consistency

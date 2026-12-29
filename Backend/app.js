@@ -28,7 +28,7 @@ await bindOrganization()
 const app = express()
 app.use((req,res,next)=>{
  res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store',
-  'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
+  'Permissions-Policy':'camera=(self), microphone=(self), display-capture=(self), geolocation=()',
   'X-Frame-Options':'SAMEORIGIN',
   'Content-Security-Policy':"base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self'"})
  if(process.env.NODE_ENV==='production')res.set('Strict-Transport-Security','max-age=31536000')

@@ -1,0 +1,47 @@
+.vc{padding:clamp(14px,3vw,44px);max-width:1280px;margin:auto;display:grid;gap:17px;grid-template-columns:minmax(0,1fr);color:var(--ink);--violet:var(--paint,#6443d8);overflow-wrap:anywhere}
+.vc :is(header,footer,article,button,span),a.vc-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vc header,.vc>article{justify-content:space-between}
+.vc h1,.vc h2{letter-spacing:-.04em;font-weight:730;line-height:1.25}
+.vc h1{font-size:clamp(32px,4vw,52px);margin:8px 0;color:white}
+.vc h2{font-size:21px}
+.vc svg,a.vc-strip svg{width:18px;height:18px;flex:none}
+.vc :is(p,small){color:var(--muted);font-size:14px;line-height:1.55}
+.vc button,.vc>a,a.vc-strip{justify-content:center;background:var(--soft);color:var(--violet);padding:11px 15px;border-radius:13px;font-size:14px;font-weight:600;transition:transform .2s,box-shadow .2s}
+.vc button:enabled:hover,a.vc-strip:hover{transform:translateY(-2px);box-shadow:0 6px 16px #28174c15}
+.vc button:focus-visible{outline:3px solid #a78aff;outline-offset:2px}
+.vc .vc-main,.vc button[aria-pressed=true]{background:var(--violet);color:white}
+.vc>article,.vc dialog{background:var(--paper);border:1px solid var(--line);padding:23px;border-radius:20px;color:var(--ink)}
+.vc-hero{position:relative;isolation:isolate;padding:clamp(24px,4vw,55px);border-radius:26px;overflow:hidden;color:white;background:radial-gradient(ellipse at 90% 110%,#58d5d9,transparent 50%),linear-gradient(125deg,#1d194b,#6550e4)}
+.vc-hero:after{content:'';position:absolute;z-index:-1;top:12%;right:6%;width:24%;aspect-ratio:1;border-radius:50%;background:linear-gradient(145deg,#ffffff65,#fff1);box-shadow:0 0 0 30px #ffffff14,0 0 0 65px #ffffff0d}
+.vc-hero p{color:#f3efff;max-width:75%}
+.vc-hero button{background:white;color:#482992;margin-top:20px}
+.vc dialog{margin:auto;width:min(94vw,490px);max-height:92dvh;overflow:auto}
+.vc dialog::backdrop{background:#181332a3;backdrop-filter:blur(5px)}
+.vc form,.vc form label{display:grid;gap:14px;min-width:0;font-size:14px;font-weight:600}
+.vc form label{gap:7px}
+.vc form :is(input:not([type=checkbox]),select){border:1px solid var(--line);border-radius:11px;padding:10px;background:var(--paper);color:var(--ink);min-width:0;font-weight:400}
+.vc-people{max-height:24dvh;overflow:auto}
+.vc .vc-people label{display:flex;align-items:center;padding:9px;cursor:pointer;accent-color:var(--violet)}
+.vc [role=alert]{color:#c34454}
+.vc-room{background:#181831;border-radius:24px;padding:clamp(10px,2vw,22px);color:white;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.vc-room :is(p,small){color:#e1def6;text-align:center}
+.vc-room [role=alert]{color:#ffb39c}
+.vc-room button{background:#363455;color:white}
+.vc-room .vc-red{background:#cf364f}
+.vc-room footer{justify-content:center}
+.vc-tiles{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-height:52dvh}
+.vc-many{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vc-many:has(:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.vc .vc-tile{position:relative;min-height:175px;border-radius:18px;overflow:hidden;justify-content:center;background:radial-gradient(ellipse at 50% 120%,#504980,#292747)}
+.vc-tile video{position:absolute;width:100%;height:100%;inset:0;object-fit:contain}
+.vc-tile b{width:84px;height:84px;background:linear-gradient(135deg,#9173ff,#5330cd);font-size:28px;border-radius:50%;display:grid;place-items:center}
+.vc-tile :is(small,span){position:absolute;display:flex;align-items:center;gap:6px;left:10px;bottom:10px;background:#111126aa;padding:6px 10px;border-radius:10px;max-width:92%}
+.vc-tile span{bottom:auto;top:8px;font-size:12px}
+.vc-tile button{position:absolute;z-index:1}
+.vc-present .vc-share{grid-column:1/-1;order:-1;min-height:55dvh}
+a.vc-strip{display:flex;color:var(--ink,#30235f);background:var(--paper,#fff);border:1px solid var(--line,#e4def8);padding:14px 18px;margin:0 0 16px;justify-content:flex-start;overflow-wrap:anywhere}
+a.vc-strip svg{color:var(--paint,#6843db)}
+a.vc-strip small{margin-left:auto;color:var(--muted,#635681)}
+@media(max-width:720px){.vc-many,.vc-many:has(:nth-child(5)){grid-template-columns:repeat(2,minmax(0,1fr))}.vc-many:has(:nth-child(2):last-child){grid-template-columns:minmax(0,1fr)}.vc-room button{padding:10px;font-size:13px}.vc-room footer{position:sticky;bottom:4px;background:#181831;padding:6px;border-radius:12px}.talk-thread header{gap:2px}}
+@media(prefers-reduced-motion:no-preference){.vc-hero,.vc article,.vc dialog{animation:vcEnter .35s ease-out}}
+@keyframes vcEnter{from{opacity:0;translate:0 9px}}

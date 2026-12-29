@@ -31,6 +31,10 @@ export async function deliver(){
   JOIN people p ON p.id=a.user_id
   WHERE e.status!='Cancelled' AND CASE WHEN e.event_zone IS NULL THEN (e.event_date+e.start_time)-p.local_time ELSE ((e.event_date+e.start_time) AT TIME ZONE e.event_zone)-now() END BETWEEN interval '0 minutes' AND interval '30 minutes'
   UNION ALL
+  SELECT p.id,'Video meeting soon · '||c.title,'/meetings?join='||c.id,
+   'video:'||c.id FROM video_calls c JOIN people p ON p.id=ANY(c.participants)
+  WHERE c.ended IS NULL AND c.starts BETWEEN now() AND now()+interval '10 minutes'
+  UNION ALL
   SELECT p.id,'Meeting at '||to_char(m.start_time,'HH24:MI')||' · '||m.title,'/dashboard',
    'meeting:'||m.id||':'||m.meeting_date||':'||m.start_time FROM meetings m CROSS JOIN people p
   WHERE m.meeting_date+m.start_time BETWEEN p.local_time AND p.local_time+interval '30 minutes' AND m.title IS NOT NULL
