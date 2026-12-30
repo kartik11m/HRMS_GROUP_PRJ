@@ -1,3 +1,4 @@
+import intelligence from './intelligence.js'
 import development from './development.js'
 import flows from './flows.js'
 import {briefing} from './briefing.js'
@@ -17,6 +18,7 @@ const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next)
 router.use(authenticate,(req,res,next)=>{res.set('Cache-Control','no-store');next()})
 
 router.use('/development',development)
+router.use('/intelligence',intelligence)
 router.use('/flows',flows)
 router.use('/exits',exits)
 router.use('/subscriptions',admin,subscriptions)

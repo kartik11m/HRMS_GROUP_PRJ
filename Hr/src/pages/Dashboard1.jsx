@@ -1,3 +1,4 @@
+import Copilot from './Copilot'
 import {Focus} from './Intelligence'
 import MeetingStrip from '../components/MeetingStrip'
 import WorkspacePulse from './WorkspacePulse'
@@ -15,7 +16,9 @@ export default function Dashboard({tagline}){
  const [date,day]=useState(()=>new Date().toLocaleDateString('sv-SE'))
  useEffect(()=>{
   const timer=setInterval(()=>day(new Date().toLocaleDateString('sv-SE')),60000)
-  return ()=>clearInterval(timer)
+  const update=()=>refresh(n=>n+1)
+  window.addEventListener('dayflow-plan',update)
+  return ()=>{clearInterval(timer);window.removeEventListener('dayflow-plan',update)}
  },[])
  useEffect(()=>{
   const c=new AbortController()
@@ -54,6 +57,7 @@ export default function Dashboard({tagline}){
  <Link to="/dashboard" replace>Clear search result</Link></section>}
  <header className="db-header"><h2>Dashboard</h2><Link to="/feed"><Heart size={16}/>Team feed</Link><button disabled={syncing} aria-label="Refresh dashboard" onClick={()=>{sync(true);refresh(v=>v+1)}}><RefreshCw size={17}/></button></header><MeetingStrip/>
  <Focus data={data} date={date} act={act}/>
+ <Copilot compact/>
  <WorkspacePulse tagline={tagline} data={data} date={date} refresh={()=>refresh(v=>v+1)}/>
  <details className="df-options"><summary><SlidersHorizontal size={16}/>Customize dashboard</summary>
  {order.filter(k=>panels[k]).map(k=><div className="line-item" key={k}><span>{k}</span>

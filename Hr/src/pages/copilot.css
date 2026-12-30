@@ -1,0 +1,29 @@
+.ai-studio{background:linear-gradient(118deg,var(--paper),var(--soft));border:1px solid var(--line);border-radius:20px;padding:18px 22px;margin:18px 0;color:var(--ink);font-size:14px;container-type:inline-size}
+.workbody:is(.assistant,.meetings) .ai-studio{margin:20px clamp(14px,3vw,44px)}
+.ai-studio summary,.ai-studio button,.ai-tabs,.ai-opt{display:flex;align-items:center;gap:9px}
+.ai-studio summary{font-size:17px;font-weight:700;cursor:pointer}
+.ai-studio summary svg{color:var(--accent)}
+.ai-studio summary svg:last-child{margin-left:auto;transition:transform .25s}
+.ai-studio[open] summary svg:last-child{transform:rotate(90deg)}
+.ai-studio fieldset,.ai-studio form,.ai-result,.ai-studio label:not(.ai-opt){display:grid;gap:14px;grid-template-columns:minmax(0,1fr);min-width:0;margin:0}
+.ai-studio fieldset{margin-top:18px;animation:ai-in .3s ease-out}
+.ai-tabs{flex-wrap:wrap}
+.ai-studio :is(button,a){cursor:pointer;color:var(--accent);font-weight:650;border-radius:12px;padding:10px 13px;transition:background .2s,transform .2s;width:fit-content}
+.ai-studio button[aria-pressed=true]{background:var(--paper);box-shadow:inset 0 0 0 1px var(--accent)}
+.ai-studio button:hover{transform:translateY(-2px)}
+.ai-studio button:disabled{opacity:.55;cursor:default}
+.ai-studio .ai-primary{background:#6141d8;color:white}
+.ai-studio :is(textarea,input:not([type=checkbox])){border:1px solid var(--line);background:var(--paper);color:var(--ink);min-width:0;padding:12px;border-radius:12px;width:100%}
+.ai-studio input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;flex-shrink:0}
+.ai-studio p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.ai-studio small,.ai-opt{font-size:13px;color:var(--muted)}
+.ai-studio [role=alert]{color:#d55348}
+.ai-task{display:grid;align-items:center;grid-template-columns:20px 1fr 160px 46px;gap:8px}
+.ai-result{border-top:1px solid var(--line);padding-top:14px;animation:ai-in .25s ease-out}
+@keyframes ai-in{from{opacity:0;transform:translateY(6px)}}
+@container(max-width:560px){.ai-task{grid-template-columns:20px 1fr 46px}.ai-task input[type=date]{grid-column:2}.ai-task button{grid-column:3;grid-row:1}.ai-studio button{padding:9px}}
+@media(prefers-reduced-motion:reduce){.ai-studio *{transition:none!important;animation:none!important}}
+
+.ai-assign{grid-column:2/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ai-assign select{max-width:100%;background:var(--paper);color:var(--ink);padding:8px;border:1px solid var(--line);border-radius:9px}
+.ai-task .ai-assign button{color:var(--accent)}

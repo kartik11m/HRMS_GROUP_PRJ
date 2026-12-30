@@ -53,5 +53,40 @@ await test(app).put('/1').send({enabled:false}).expect(200)
 await db.exec("INSERT INTO users(fullname,email,password) VALUES('Next','d','x')")
 assert.equal(await automate(),0)
 await test(app).delete('/1').expect(200)
+Object.assign(process.env,{BREVO_API_KEY:'fixture',SMTP_FROM:'hr@example.invalid',MAIL_DISABLED:'false',OPENAI_API_KEY:'test'})
+let calls=0,fail=true
+global.fetch=async(url,o)=>{
+ if(url.includes('openai.com')){
+  assert.ok(!o.body.includes('Prepare for Employee'))
+  return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({summary:'Plan ready',items:[{title:'Contact partner',date:day}]})}}]})}
+ }
+ assert.equal(url,'https://api.brevo.com/v3/smtp/email')
+ calls++
+ if(fail)throw Error('test offline')
+ return {ok:true,json:async()=>({messageId:'fixture'})}
+}
+await db.exec("UPDATE users SET email='person@example.invalid',department='Product' WHERE id=3")
+const step={action:'notify',label:'Hi {name}',target:'member',due:7}
+const rule={event:'daily',department:'Product',days:0,config:{events:['daily','join'],role:'Employee',minimum:1,time:'00:00',zone:'UTC',steps:[step,{...step,action:'email'},{...step,action:'task'}]}}
+await test(app).post('/').send(rule).expect(200)
+assert.equal(await automate(),1)
+assert.equal(calls,1)
+await db.exec('UPDATE workflow_mail SET available=now()')
+fail=false
+assert.equal(await automate(),0)
+assert.equal(calls,2)
+assert.equal((await rows('SELECT * FROM workflow_mail WHERE sent IS NOT NULL')).length,1)
+const logs=(await test(app).get('/').expect(200)).body.history
+assert.equal(logs[0].sent,1)
+assert.equal((await rows("SELECT * FROM tasks WHERE title='Hi Employee'")).length,1)
+const ai=express()
+ai.use(express.json(),(req,res,next)=>{req.user={id:2};next()},(await import('../routes/intelligence.js')).default)
+assert.deepEqual((await test(ai).get('/').expect(200)).body.team,[])
+const ask=(mode,text,cloud=false)=>test(ai).post('/').send({mode,day,text,cloud}).expect(200)
+assert.equal((await ask('notes','Decision: release. Alex will send slides tomorrow.')).body.items.length,1)
+assert.equal((await ask('task','Remind me to send slides tomorrow')).body.items[0].title,'send slides tomorrow')
+assert.equal((await ask('morning','',true)).body.source,'OpenAI')
+assert.equal((await ask('evening','')).body.source,'Local')
+console.log('AI, schedules, multiple steps, filters, retry and mail logs passed')
 await db.close()
 console.log('All five triggers, access, duplicate prevention, pause, deletion and briefing passed')

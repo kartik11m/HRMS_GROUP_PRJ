@@ -603,3 +603,15 @@ CREATE TABLE IF NOT EXISTS staff_concerns (
  handler integer REFERENCES users(id), state text DEFAULT 'Open', thread jsonb NOT NULL,
  CHECK(reporter<>handler)
 );
+
+ALTER TABLE flow_rules ADD COLUMN IF NOT EXISTS config jsonb NOT NULL DEFAULT '{}';
+CREATE TABLE IF NOT EXISTS workflow_mail (
+ id bigserial PRIMARY KEY, run_id bigint NOT NULL REFERENCES flow_runs(id) ON DELETE CASCADE,
+ recipient integer NOT NULL, body text NOT NULL, attempts int NOT NULL DEFAULT 0,
+ available timestamptz DEFAULT now(), sent timestamptz, failed boolean DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS workflow_outbox ON workflow_mail(available) WHERE sent IS NULL AND NOT failed;
+CREATE TABLE IF NOT EXISTS intelligence_quota (
+ owner integer NOT NULL, day date NOT NULL DEFAULT current_date, uses integer NOT NULL DEFAULT 1,
+ PRIMARY KEY(owner,day)
+);

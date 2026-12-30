@@ -55,3 +55,12 @@
 @container(max-width:730px){.fi-focus{grid-template-columns:1fr;gap:10px}.fi-week{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.fi-week>div{padding:8px}.dfi .fi-priority{padding-inline:0}.dfi .fi-tabs :is(button,a){padding:8px;font-size:13px}.fi-templates{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:440px){.fi-art{display:none}.dfi header>div{width:100%}.fi-week{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.dfi *{transition:none!important;animation:none!important}}
+.dfi .fi-builder{background:radial-gradient(var(--line) 1px,transparent 1px) 0 0/16px 16px,var(--canvas);gap:24px}
+.dfi .fi-node{position:relative;display:grid;gap:14px;padding:clamp(14px,2cqw,26px);background:var(--paper);border-radius:18px;border:1px solid var(--line);box-shadow:0 6px 22px #22135b08;grid-template-columns:minmax(0,1fr);animation:fi-enter .3s ease-out}
+.dfi .fi-node+.fi-node:before{content:'';position:absolute;left:32px;top:-25px;height:24px;width:2px;background:var(--accent)}
+.dfi .fi-step small{cursor:grab;letter-spacing:.05em}
+.dfi .fi-step:focus-within{border-color:var(--accent)}
+.dfi .fi-node .fi-tabs button{padding:9px 12px}
+.dfi .fi-swap{padding:10px;margin-top:10px;background:var(--soft);border-radius:12px}
+.dfi .fi-templates{grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}
+@media(prefers-reduced-motion:reduce){.dfi .fi-node{animation:none}}

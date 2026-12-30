@@ -44,8 +44,12 @@ export async function briefing(id,role,date,tasks,team){
   const absent=leave.find(l=>l.owner===p.id)
   const clash=work.filter(t=>leave.some(l=>l.owner===p.id&&l.starts<=t.due_date&&l.ends>=t.due_date))
   const urgent=work.filter(t=>t.due_date&&Date.parse(t.due_date)<=Date.parse(date)+2*86400000)
+  const candidate=clash[0]||urgent[0]||work[0]
+  const cover=candidate&&(clash.length||urgent.length>=3||p.pending>=5)?team.filter(other=>other.id!==p.id&&other.pending<p.pending&&
+   !leave.some(l=>l.owner===other.id&&l.starts<=(candidate.due_date||date)&&l.ends>=date))
+   .sort((a,b)=>Number(b.department===p.department)-Number(a.department===p.department)||a.pending-b.pending)[0]:null
   if(absent||urgent.length||p.pending>=5)warnings.push({id:p.id,name:p.fullname,absence:absent,
-   count:p.pending,urgent:urgent.length,clash:clash.length,
+   swap:cover?{task:candidate.id,title:candidate.title,to:cover.id,name:cover.fullname,pending:cover.pending}:null,count:p.pending,urgent:urgent.length,clash:clash.length,
    advice:clash.length?'Arrange cover before leave':urgent.length>=3||p.pending>=5?'Review workload and redistribute tasks':absent?'Plan coverage':'Check deadline progress'})
  }
  warnings.sort((a,b)=>b.clash-a.clash||b.urgent-a.urgent||b.count-a.count)

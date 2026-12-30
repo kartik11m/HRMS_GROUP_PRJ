@@ -1,3 +1,4 @@
+import Copilot from '../../pages/Copilot'
 import {cloneElement,useEffect,useState} from 'react'
 import {api} from '../../services/api'
 import './studio.css'
@@ -28,6 +29,8 @@ export default function Layout({children}){
   <Sidebar company={brand}/>
   <main id="dayflow-content" tabIndex={-1} className={'workbody '+section} key={pathname}>
    {banner&&<div className="panorama"><Valley/><div><h1>{banner[0]}</h1><p>{banner[1]}</p></div></div>}
+   {section==='assistant'&&<Copilot initial="task" compact/>}
+   {section==='meetings'&&<Copilot initial="notes" compact/>}
    {section==='dashboard'?cloneElement(children,{tagline:brand?.tagline}):children}
   </main>
  </div>
