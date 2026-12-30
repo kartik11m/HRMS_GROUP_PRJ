@@ -572,3 +572,34 @@ END $flow$;
 CREATE OR REPLACE TRIGGER flow_join AFTER INSERT ON users FOR EACH ROW EXECUTE FUNCTION capture_flow();
 CREATE OR REPLACE TRIGGER flow_leave AFTER UPDATE OF status ON hr_requests FOR EACH ROW EXECUTE FUNCTION capture_flow();
 CREATE OR REPLACE TRIGGER flow_exit AFTER UPDATE OF state ON staff_exits FOR EACH ROW EXECUTE FUNCTION capture_flow();
+
+-- Personal development and employee voice
+CREATE TABLE IF NOT EXISTS career_plans (
+ owner integer PRIMARY KEY REFERENCES users(id), goal text DEFAULT '', target date,
+ expertise text DEFAULT '', available boolean DEFAULT false
+);
+CREATE TABLE IF NOT EXISTS growth_steps (
+ id serial PRIMARY KEY, owner integer NOT NULL REFERENCES users(id), skill text NOT NULL,
+ milestone text NOT NULL, level integer NOT NULL CHECK(level BETWEEN 1 AND 5),
+ aim integer NOT NULL CHECK(aim BETWEEN 1 AND 5), due date NOT NULL, evidence text NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS growth_by_owner ON growth_steps(owner,due);
+CREATE TABLE IF NOT EXISTS mentoring (
+ id serial PRIMARY KEY, learner integer REFERENCES users(id), mentor integer REFERENCES users(id),
+ topic text NOT NULL, state text DEFAULT 'Pending', CHECK(learner<>mentor)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS active_mentoring ON mentoring(learner,mentor) WHERE state IN ('Pending','Accepted');
+CREATE TABLE IF NOT EXISTS weekly_pulse (
+ owner integer REFERENCES users(id), week date NOT NULL, mood smallint CHECK(mood BETWEEN 1 AND 5),
+ load smallint CHECK(load BETWEEN 1 AND 5), satisfaction smallint CHECK(satisfaction BETWEEN 1 AND 5),
+ PRIMARY KEY(owner,week)
+);
+CREATE TABLE IF NOT EXISTS voice_notes (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), topic text NOT NULL, message text NOT NULL,
+ response text DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS staff_concerns (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), reporter integer REFERENCES users(id),
+ handler integer REFERENCES users(id), state text DEFAULT 'Open', thread jsonb NOT NULL,
+ CHECK(reporter<>handler)
+);

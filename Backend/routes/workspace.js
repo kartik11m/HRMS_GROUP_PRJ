@@ -1,3 +1,4 @@
+import development from './development.js'
 import flows from './flows.js'
 import {briefing} from './briefing.js'
 import exits from './exits.js'
@@ -15,6 +16,7 @@ const admin=authorizeRoles('Admin')
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next)
 router.use(authenticate,(req,res,next)=>{res.set('Cache-Control','no-store');next()})
 
+router.use('/development',development)
 router.use('/flows',flows)
 router.use('/exits',exits)
 router.use('/subscriptions',admin,subscriptions)

@@ -1,3 +1,4 @@
+import {Sprout,HeartPulse} from 'lucide-react'
 import {Layers,ShieldCheck} from 'lucide-react'
 import {Sparkles,ChartNoAxesCombined,Palette} from 'lucide-react'
 import {useBadge} from '../../services/connect'
@@ -39,7 +40,7 @@ export default function Sidebar({company}){
  const groups=[
   ['My day',[
    ['Dashboard','dashboard',LayoutGrid],['Daily planner','home',Sunrise],['Inbox','inbox',Bell],
-   ['Assigned tasks',user.role==='Admin'?'admin/tasks':'profile/tasks',CircleCheck],['Ask Dayflow','assistant',Sparkles]
+   ['Assigned tasks',user.role==='Admin'?'admin/tasks':'profile/tasks',CircleCheck],['Ask Dayflow','assistant',Sparkles],['Growth','growth',Sprout],['Wellbeing','wellbeing',HeartPulse]
   ]],
   ['Team',[
    ['Team feed','feed',Newspaper],['Chat','chat',MessageSquare],['Groups','groups',MessagesSquare],
