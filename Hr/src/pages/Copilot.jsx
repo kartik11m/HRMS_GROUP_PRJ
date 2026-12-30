@@ -15,14 +15,14 @@ export default function Copilot({initial,compact=false}){
  const custom=['notes','task'].includes(mode)
  useEffect(()=>{
   const c=new AbortController()
-  api(endpoint,{signal:c.signal}).then(r=>{enable(r.cloud);people(r.team)}).catch(()=>{})
+  api(endpoint,{signal:c.signal}).then(r=>{enable(r.provider);people(r.team)}).catch(()=>{})
   return ()=>c.abort()
  },[])
  function reset(){set(null);warn('');tell('');allow(false)}
  async function generate(ev){
   ev.preventDefault();wait(true);warn('');tell('')
   try{
-   const r=await api(endpoint,{method:'POST',body:{mode,day,text:custom?text:'',cloud:consent}})
+   const r=await api(endpoint,{method:'POST',body:{mode,day,text:custom?text:'',cloud:consent,provider:cloud}})
    set({...r,items:r.items.map(t=>({...t,keep:true}))})
   }catch(e){warn(e.message)}
   finally{wait(false)}
@@ -64,8 +64,8 @@ export default function Copilot({initial,compact=false}){
  <div className="ai-tabs">{Object.entries(modes).map(([k,name])=><button key={k} aria-pressed={k===mode} onClick={()=>{reset();input('');pick(k)}}>{name}</button>)}</div>
  <form onSubmit={generate}>
  {custom?<label>{mode==='task'?'Describe what you need to do':'Paste meeting notes or a transcript'}<textarea maxLength={12000} rows={mode==='notes'?6:2} required value={text} onChange={e=>{input(e.target.value);set(null);tell('')}} placeholder={mode==='notes'?'Decision: Launch on Monday. Priya will send the update tomorrow.':'Remind me to review the report on Friday'}/></label>:<p>{mode==='morning'?'Plan today around your deadlines, personal planner and meetings.':'Review completed work and choose what to carry into tomorrow.'}</p>}
- {cloud?<label className="ai-opt"><input type="checkbox" checked={consent} onChange={e=>allow(e.target.checked)}/>Send {custom?'this text':'my assignments, planner entries and meeting titles'} to OpenAI for this draft. Only share authorized information.</label>:<small>Local mode · Uses Dayflow data and text rules. Cloud generation is not configured.</small>}
- <button className="ai-primary">{busy?'Working…':consent?'Generate with OpenAI':'Create local draft'}<Sparkles size={16}/></button>
+ {cloud?<label className="ai-opt"><input type="checkbox" checked={consent} onChange={e=>allow(e.target.checked)}/>Send {custom?'this text':'my assignments, planner entries and meeting titles'} to {cloud} for this draft. Only share authorized information.</label>:<small>Local mode · Uses Dayflow data and text rules. Cloud generation is not configured.</small>}
+ <button className="ai-primary">{busy?'Working…':consent?'Generate with '+cloud:'Create local draft'}<Sparkles size={16}/></button>
  </form>
  {error&&<p role="alert">{error}</p>}
  {result&&<div className="ai-result"><small>{result.source} · Review before saving</small><p>{result.summary}</p>

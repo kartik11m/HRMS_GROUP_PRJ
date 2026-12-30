@@ -53,6 +53,7 @@ await test(app).put('/1').send({enabled:false}).expect(200)
 await db.exec("INSERT INTO users(fullname,email,password) VALUES('Next','d','x')")
 assert.equal(await automate(),0)
 await test(app).delete('/1').expect(200)
+delete process.env.GROQ_API_KEY
 Object.assign(process.env,{BREVO_API_KEY:'fixture',SMTP_FROM:'hr@example.invalid',MAIL_DISABLED:'false',OPENAI_API_KEY:'test'})
 let calls=0,fail=true
 global.fetch=async(url,o)=>{
@@ -82,11 +83,22 @@ assert.equal((await rows("SELECT * FROM tasks WHERE title='Hi Employee'")).lengt
 const ai=express()
 ai.use(express.json(),(req,res,next)=>{req.user={id:2};next()},(await import('../routes/intelligence.js')).default)
 assert.deepEqual((await test(ai).get('/').expect(200)).body.team,[])
-const ask=(mode,text,cloud=false)=>test(ai).post('/').send({mode,day,text,cloud}).expect(200)
+const ask=(mode,text,cloud=false)=>test(ai).post('/').send({mode,day,text,cloud,provider:'OpenAI'}).expect(200)
 assert.equal((await ask('notes','Decision: release. Alex will send slides tomorrow.')).body.items.length,1)
 assert.equal((await ask('task','Remind me to send slides tomorrow')).body.items[0].title,'send slides tomorrow')
 assert.equal((await ask('morning','',true)).body.source,'OpenAI')
 assert.equal((await ask('evening','')).body.source,'Local')
 console.log('AI, schedules, multiple steps, filters, retry and mail logs passed')
+process.env.GROQ_API_KEY='test-groq'
+assert.equal((await test(ai).get('/')).body.provider,'Groq')
+await test(ai).post('/').send({mode:'morning',day,cloud:true,provider:'OpenAI'}).expect(409)
+global.fetch=async(url,o)=>{
+ assert.equal(url,'https://api.groq.com/openai/v1/chat/completions')
+ assert.equal(o.headers.Authorization,'Bearer test-groq')
+ assert.equal(JSON.parse(o.body).model,'qwen/qwen3.8-27b')
+ return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({summary:'Ready',items:[]})}}]})}
+}
+assert.equal((await test(ai).post('/').send({mode:'morning',day,cloud:true,provider:'Groq'}).expect(200)).body.source,'Groq')
+console.log('Groq routing and consent passed')
 await db.close()
 console.log('All five triggers, access, duplicate prevention, pause, deletion and briefing passed')
