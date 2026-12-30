@@ -1,3 +1,5 @@
+import flows from './flows.js'
+import {briefing} from './briefing.js'
 import exits from './exits.js'
 import subscriptions,{eligible} from './subscriptions.js'
 import studio from './studio.js'
@@ -13,6 +15,7 @@ const admin=authorizeRoles('Admin')
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next)
 router.use(authenticate,(req,res,next)=>{res.set('Cache-Control','no-store');next()})
 
+router.use('/flows',flows)
 router.use('/exits',exits)
 router.use('/subscriptions',admin,subscriptions)
 router.use('/studio',studio)
@@ -45,7 +48,8 @@ router.get('/today',wrap(async(req,res)=>{
     pool.query(`SELECT a.id,a.category,a.message,u.fullname AS sender FROM appreciations a
       JOIN users u ON u.id=a.sender_id WHERE a.recipient_id=$1 ORDER BY a.created_at DESC LIMIT 4`,[id])
   ])
-  res.json({role,dashboard,tasks:tasks.rows,team:team.rows,meetings:meetings.rows,notes:notes.rows,
+  const intelligence=await briefing(id,role,date,tasks.rows,team.rows).catch(e=>{console.error('Briefing unavailable',e.code);return null})
+  res.json({intelligence,role,dashboard,tasks:tasks.rows,team:team.rows,meetings:meetings.rows,notes:notes.rows,
     personal:(planner.rows[0]?.items||[]).filter(item=>item.date===date)})
 }))
 

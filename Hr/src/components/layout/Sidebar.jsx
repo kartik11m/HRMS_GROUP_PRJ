@@ -51,7 +51,7 @@ export default function Sidebar({company}){
   ]],
   ['Account',[
    ['Profile','profile',User],['Settings','settings',Settings],[user.role==='Admin'?'Employee exits':'My exit','exits',BriefcaseBusiness],
-   ...(user.role==='Admin'?[['Access','access',Users],['Brand & FAQs','branding',Palette],['Subscription','subscription',Layers]]:[]),
+   ...(user.role==='Admin'?[['Automations','automations',Layers],['Access','access',Users],['Brand & FAQs','branding',Palette],['Subscription','subscription',Layers]]:[]),
    ...(user.platformEligible?[['Platform','platform',ShieldCheck]]:[])
   ]]
  ]

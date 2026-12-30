@@ -538,3 +538,37 @@ CREATE TABLE IF NOT EXISTS exit_documents (
  challenge text, attempts integer DEFAULT 0, requested timestamptz,
  sent timestamptz, received timestamptz
 );
+
+CREATE TABLE IF NOT EXISTS flow_rules (
+ id serial PRIMARY KEY, creator integer NOT NULL, event text NOT NULL, action text NOT NULL,
+ target text NOT NULL, label text NOT NULL, department text NOT NULL DEFAULT '',
+ days int NOT NULL, due int NOT NULL, enabled boolean DEFAULT true, since timestamptz DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS flow_events (
+ id bigserial PRIMARY KEY, event text NOT NULL, member integer NOT NULL, source integer NOT NULL,
+ happened timestamptz DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS flow_recent ON flow_events(event,happened);
+CREATE TABLE IF NOT EXISTS flow_runs (
+ id bigserial PRIMARY KEY, rule integer REFERENCES flow_rules ON DELETE SET NULL,
+ label text NOT NULL, source text NOT NULL, member integer NOT NULL, result text NOT NULL,
+ ran timestamptz DEFAULT now(), UNIQUE(rule,source)
+);
+CREATE OR REPLACE FUNCTION capture_flow() RETURNS trigger LANGUAGE plpgsql AS $flow$
+BEGIN
+ IF TG_TABLE_NAME='users' THEN
+  INSERT INTO flow_events(event,member,source) VALUES('join',NEW.id,NEW.id);
+ ELSIF TG_TABLE_NAME='hr_requests' THEN
+  IF NEW.status='Approved' AND NEW.kind<>'Correction' AND OLD.status IS DISTINCT FROM NEW.status THEN
+   INSERT INTO flow_events(event,member,source) VALUES('leave',NEW.owner,NEW.id);
+  END IF;
+ ELSE
+  IF NEW.state='Approved' AND OLD.state IS DISTINCT FROM NEW.state THEN
+   INSERT INTO flow_events(event,member,source) VALUES('exit',NEW.member,NEW.id);
+  END IF;
+ END IF;
+ RETURN NEW;
+END $flow$;
+CREATE OR REPLACE TRIGGER flow_join AFTER INSERT ON users FOR EACH ROW EXECUTE FUNCTION capture_flow();
+CREATE OR REPLACE TRIGGER flow_leave AFTER UPDATE OF status ON hr_requests FOR EACH ROW EXECUTE FUNCTION capture_flow();
+CREATE OR REPLACE TRIGGER flow_exit AFTER UPDATE OF state ON staff_exits FOR EACH ROW EXECUTE FUNCTION capture_flow();

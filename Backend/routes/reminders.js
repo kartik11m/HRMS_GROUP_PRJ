@@ -1,3 +1,4 @@
+import {automate} from './flows.js'
 import {health} from '../operations.js'
 import pool,{rootPool} from '../db/db.js'
 import {tenant,scoped} from '../db/tenant.js'
@@ -58,7 +59,7 @@ export function startReminders(){
   try{
    const {rows}=await rootPool.query('SELECT workspace FROM public.workspaces')
    let failed=0
-   for(const r of rows)await scoped(r.workspace,deliver).catch(e=>{failed++;console.error('Reminder delivery failed',e.code)})
+   for(const r of rows)await scoped(r.workspace,async()=>{await deliver();await automate()}).catch(e=>{failed++;console.error('Reminder delivery failed',e.code)})
    health.reminders=new Date()
    health.reminderFailures=failed
   }catch(e){health.reminderFailures++;console.error('Reminder schedule failed',e.code)}
